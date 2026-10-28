@@ -2,6 +2,7 @@
   <button v-if="mobile" v-show="!drawerOpen" class="mobile-menu" aria-label="打开侧栏" @click="openDrawer"><PanelLeftOpen :size="20" /></button>
   <div v-if="mobile && drawerOpen" class="drawer-backdrop" @click="closeDrawer"></div>
   <aside v-show="!mobile || drawerOpen" ref="sidebar" :class="['chat-sidebar', { collapsed: !mobile && collapsed, 'mobile-drawer': mobile }]"
+    :style="!mobile && !collapsed ? { width: `${sidebarWidth}px`, flexBasis: `${sidebarWidth}px` } : undefined"
     :role="mobile ? 'dialog' : undefined" :aria-modal="mobile ? true : undefined" aria-label="主导航" @keydown="handleKeys">
     <div class="sidebar-header"><BrandMark :compact="!mobile && collapsed" /><button class="icon-button" :aria-label="mobile ? '关闭侧栏' : collapsed ? '展开侧栏' : '收起侧栏'" @click="mobile ? closeDrawer() : collapsed = !collapsed"><PanelLeftOpen v-if="!mobile && collapsed" :size="18" /><PanelLeftClose v-else :size="18" /></button></div>
     <WorkspaceContext :collapsed="!mobile && collapsed" @open-profile="openSettings('profile')" />
@@ -27,6 +28,7 @@
         <div class="menu-divider"></div><button :disabled="loggingOut || logoutPending" :aria-busy="loggingOut || logoutPending" @click="handleLogout"><LogOut :size="16" />{{ loggingOut || logoutPending ? '正在退出…' : '退出登录' }}</button>
       </div>
     </div>
+    <div v-if="!mobile && !collapsed" class="sidebar-resizer" :class="{ dragging: dragging }" role="separator" tabindex="0" aria-label="调整侧栏宽度" aria-orientation="vertical" :aria-valuemin="240" :aria-valuemax="maxWidth" :aria-valuenow="sidebarWidth" @pointerdown="startResize" @pointermove="dragResize" @pointerup="stopResize" @pointercancel="stopResize" @lostpointercapture="stopResize" @keydown="resizeKey" @dblclick="resetWidth"></div>
   </aside>
 </template>
 <script setup lang="ts">
@@ -46,6 +48,39 @@ const route = useRoute(), router = useRouter(), auth = useAuthStore(), theme = u
 const { logout, logoutPending } = useAuth()
 const loggingOut = ref(false)
 const collapsed = ref(false), mobile = ref(false), drawerOpen = ref(false), userMenuOpen = ref(false)
+const sidebarWidth = ref(300), maxWidth = ref(480), dragging = ref(false)
+const widthKey = 'rag_sidebar_width_v1'
+let desiredWidth = 300, dragPointer: number | undefined, dragTarget: HTMLElement | undefined
+let dragStartX = 0, dragStartWidth = 300, previousSelection = '', previousCursor = ''
+function applyWidth(width: number) { sidebarWidth.value = Math.max(240, Math.min(maxWidth.value, Math.round(width))) }
+function persistWidth() { desiredWidth = sidebarWidth.value; try { localStorage.setItem(widthKey, String(desiredWidth)) } catch { /* Keep resizing available without storage. */ } }
+function stopResize() {
+  if (!dragging.value) return
+  dragging.value = false
+  const target = dragTarget, pointer = dragPointer
+  dragTarget = undefined; dragPointer = undefined
+  if (pointer !== undefined && target?.hasPointerCapture(pointer)) target.releasePointerCapture(pointer)
+  document.body.style.userSelect = previousSelection; document.body.style.cursor = previousCursor
+  persistWidth()
+}
+function startResize(event: PointerEvent) {
+  if (event.button !== 0 || !event.isPrimary || dragging.value) return
+  event.preventDefault()
+  const target = event.currentTarget as HTMLElement
+  target.focus(); target.setPointerCapture(event.pointerId)
+  dragTarget = target; dragPointer = event.pointerId; dragStartX = event.clientX; dragStartWidth = sidebarWidth.value
+  previousSelection = document.body.style.userSelect; previousCursor = document.body.style.cursor
+  document.body.style.userSelect = 'none'; document.body.style.cursor = 'col-resize'; dragging.value = true
+}
+function dragResize(event: PointerEvent) { if (dragging.value && event.pointerId === dragPointer) applyWidth(dragStartWidth + event.clientX - dragStartX) }
+function resetWidth() { applyWidth(300); persistWidth() }
+function resizeKey(event: KeyboardEvent) {
+  const value = event.key === 'ArrowLeft' ? sidebarWidth.value - 16 : event.key === 'ArrowRight' ? sidebarWidth.value + 16 : event.key === 'Home' ? 240 : event.key === 'End' ? maxWidth.value : undefined
+  if (value === undefined) return
+  event.preventDefault(); applyWidth(value); persistWidth()
+}
+function viewportResize() { stopResize(); maxWidth.value = Math.max(240, Math.min(480, Math.floor(window.innerWidth * .45))); applyWidth(desiredWidth) }
+watch(collapsed, stopResize, { flush: 'sync' })
 const sidebar = ref<HTMLElement>(), menuTrigger = ref<HTMLButtonElement>(), userMenu = ref<HTMLElement>()
 const historyList = ref<{ id: string; title: string }[]>([])
 const historyState = ref<'loading' | 'error' | 'empty' | 'ready'>('loading')
@@ -138,9 +173,13 @@ async function handleLogout() {
   }
 }
 function outsideClick(event: MouseEvent) { if (!(event.target as HTMLElement).closest('.user-bar')) userMenuOpen.value = false }
-function resize() { mobile.value = media.matches; if (!mobile.value) closeDrawer() }
+function resize() { stopResize(); mobile.value = media.matches; if (!mobile.value) closeDrawer() }
 onMounted(() => {
   mounted = true
+  try { const stored = Number(localStorage.getItem(widthKey)); if (Number.isFinite(stored) && stored >= 240 && stored <= 480) desiredWidth = stored } catch { /* Use default width. */ }
+  viewportResize()
+  window.addEventListener('resize', viewportResize)
+  window.addEventListener('blur', stopResize)
   media = window.matchMedia('(max-width: 768px)')
   resize()
   media.addEventListener('change', resize)
@@ -150,13 +189,20 @@ onMounted(() => {
 })
 onUnmounted(() => {
   mounted = false; sequence++; closeDrawer()
+  stopResize()
+  window.removeEventListener('resize', viewportResize)
+  window.removeEventListener('blur', stopResize)
   media?.removeEventListener('change', resize)
   document.removeEventListener('click', outsideClick)
   window.removeEventListener('rag-history-updated', loadHistory)
 })
 </script>
 <style scoped>
-.chat-sidebar { width: 300px; flex: 0 0 300px; height: 100dvh; display: flex; flex-direction: column; background: var(--rag-bg-sidebar); border-right: 1px solid var(--rag-border); color: var(--rag-text-primary); padding: 12px; }
+.chat-sidebar { position: relative; width: 300px; flex: 0 0 300px; height: 100dvh; display: flex; flex-direction: column; background: var(--rag-bg-sidebar); border-right: 1px solid var(--rag-border); color: var(--rag-text-primary); padding: 12px; }
+.sidebar-resizer { position: absolute; top: 0; bottom: 0; right: -4px; width: 8px; z-index: 56; cursor: col-resize; touch-action: none; }
+.sidebar-resizer::after { content: ''; position: absolute; inset: 0 3px; background: var(--rag-primary); opacity: 0; }
+.sidebar-resizer:hover::after,.sidebar-resizer:focus-visible::after,.sidebar-resizer.dragging::after { opacity: .6; }
+.sidebar-resizer:focus-visible { outline: 2px solid var(--rag-primary); outline-offset: -2px; }
 .sidebar-header { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 4px; margin-bottom: 20px; }
 button { font-family: inherit; cursor: pointer; color: inherit; border: 0; background: transparent; }
 .icon-button { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; flex: none; color: var(--rag-text-secondary); }

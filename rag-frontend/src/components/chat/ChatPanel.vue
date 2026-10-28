@@ -184,11 +184,10 @@
         </div>
       </div>
 
-      <p class="disclaimer">
+      <p v-if="messages.length" class="disclaimer">
         {{ isHistoryDetail ? '这里展示的是一条历史问答记录，不代表多轮会话。' : responseMode === 'stream' ? '仅完整回答终态展示来源；停止接收不代表服务端已取消。' : 'AI 可能产生不准确内容，请核对引用来源' }}
       </p>
 
-      <p v-if="!isHistoryDetail" class="send-key-hint">{{ sendKeyHint }}</p>
       <div v-if="messages.length === 0" class="example-questions" aria-label="示例问题">
         <button
           v-for="question in exampleQuestions"
@@ -980,7 +979,6 @@ onUnmounted(() => {
   50% { opacity: 0; }
 }
 
-.send-key-hint { margin: -2px 0 8px; color: var(--rag-text-secondary); font-size: 11px; text-align: center; }
 
 .message-actions {
   display: flex;

@@ -2,16 +2,17 @@
 
 ## Status
 
-`ACTIVE · REVIEW_READY`。MCP 接入按钮、三客户端 Logo 选择及专属接入引导已完成本地验证；原协议诊断保留，实际客户端接入待验（WIP = 1/1）。
+`ACTIVE · REVIEW_READY`。头像读取修复、头像框编辑与桌面侧栏调宽已完成本地验证，待用户验收；MCP 已由用户验收，正式归档待处理（WIP = 1/1）。
 
 ## Active (WIP Limit = 1)
 
-- **mcp-access-console**：[客户端接入记录](../openspec/changes/mcp-access-console/client-onboarding-review.md) / [设计](../openspec/changes/mcp-access-console/design.md) / [任务](../openspec/changes/mcp-access-console/tasks.md)。2026-10-28 用户授权客户端选择方案设计并实现；不实际安装客户端配置或探测真实服务，无提交、部署、接受或归档授权。
+- **profile-sidebar-polish**：[设计](../openspec/changes/profile-sidebar-polish/design.md) / [任务](../openspec/changes/profile-sidebar-polish/tasks.md)。2026-10-28 用户确认方案并要求继续实现；无提交、部署或归档授权。
 
 ## Parked & Remaining Evidence Debt
 
 | ID / 债务项 | 当前状态 | 停放原因 / 唤醒条件 | 详情入口 |
 | :--- | :--- | :--- | :--- |
+| **mcp-access-console** | `USER_ACCEPTED · ARCHIVE_PENDING` | 用户明确 MCP 已验收；真实客户端接入证据及正式归档待处理 | [接受记录](../openspec/changes/mcp-access-console/acceptance.md) |
 | **account-profile-editing** | `USER_ACCEPTED · ARCHIVE_PENDING` | 用户已明确接受并转向 MCP 规划；正式归档/baseline 待处理，原 MySQL/真实账号/设备证据缺口保留 | [接受记录](../openspec/changes/account-profile-editing/acceptance.md) |
 | **settings-modal-preferences** | `REVIEW_READY · ACCEPTANCE_PENDING` | 用户转向个人资料编辑；原设置未接受/归档 | [任务与证据](../openspec/changes/settings-modal-preferences/tasks.md) |
 | **workspace-context-visibility** | `REVIEW_READY · ACCEPTANCE_PENDING` | 用户转向设置实现；前项未接受/归档 | [实施记录](../openspec/changes/workspace-context-visibility/implementation-review.md) |

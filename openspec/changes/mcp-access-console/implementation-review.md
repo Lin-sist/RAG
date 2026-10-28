@@ -2,7 +2,7 @@
 
 > 最新页面已按用户明确的客户端接入意图修订（D6）：主接入按钮、三客户端 Logo 与专属配置见[客户端接入记录](client-onboarding-review.md)。本文保留首版后端与协议验证证据；旧的页面结构说明不代表最新主界面。
 
-日期：2026-10-28。状态：`REVIEW_READY · ACCEPTANCE_PENDING`。用户“可以开始实现”授权本方案实现及本地隔离验证；尚未授权实际服务检查、业务写入、真实 provider 调用、Agent 提交、发布或正式归档。
+日期：2026-10-28。当前状态：`USER_ACCEPTED · ARCHIVE_PENDING`，见[接受记录](acceptance.md)。以下保留首版实现及本地隔离验证证据；尚未执行实际服务检查、业务写入、真实 provider 调用、Agent 提交、发布或正式归档。
 
 ## 💡 30秒人话导读
 

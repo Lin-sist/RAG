@@ -55,6 +55,9 @@ async function close(f){await f.context.close()}
 try{
  for(const theme of ['dark','light'])for(const [width,height]of [[1440,900],[1024,768],[390,844],[320,640],[844,390]]){
   const f=await fixture({theme,width,height}),{page}=f;await open(page)
+  assert.equal(await page.getByRole('button',{name:'更换头像',exact:true}).count(),1)
+  assert.equal(await page.locator('.avatar-controls button').count(),0)
+  assert.equal(await page.getByRole('separator',{name:'调整侧栏宽度'}).count(),width>768?1:0)
   await page.getByRole('textbox',{name:'显示昵称',exact:true}).fill('林同学 · 合成资料')
   await page.getByRole('textbox',{name:'邮箱',exact:true}).fill('lin@example.test')
   await upload(page,await png(page));await page.screenshot({path:join(output,`${theme}-${width}x${height}-draft.png`)})
@@ -67,8 +70,12 @@ try{
  }
  {
   const f=await fixture(),{page}=f;const question=page.locator('textarea').first();await question.fill('保留问答草稿')
+  assert.equal(await page.locator('.input-wrapper .disclaimer').count(),0)
+  assert.equal(await page.locator('.send-key-hint').count(),0)
   await page.evaluate(()=>{window.chatSentinel=document.querySelector('textarea');window.revoked=[];const revoke=URL.revokeObjectURL;URL.revokeObjectURL=value=>{window.revoked.push(value);revoke(value)}})
-  await open(page);const image=await png(page);await upload(page,image)
+  await open(page);const image=await png(page)
+  const chooserPromise=page.waitForEvent('filechooser');await page.getByRole('button',{name:'更换头像',exact:true}).click()
+  await (await chooserPromise).setFiles({name:'fixture.png',mimeType:'image/png',buffer:image});await page.getByText('尚未保存',{exact:true}).waitFor()
   const localPreview=await page.locator('.profile-picture img').getAttribute('src')
   assert.equal(await page.locator('.user-trigger img').count(),0)
   await page.getByRole('textbox',{name:'显示昵称',exact:true}).fill('新昵称')
@@ -80,6 +87,9 @@ try{
   assert.equal(await page.evaluate(()=>document.querySelector('textarea')===window.chatSentinel),true)
   await page.keyboard.press('Escape');assert.equal(await question.inputValue(),'保留问答草稿')
   await page.reload();await open(page);assert.equal(await page.getByRole('textbox',{name:'显示昵称',exact:true}).inputValue(),'新昵称')
+  await page.locator('.profile-picture img').evaluate(img=>img.decode())
+  await page.getByRole('button',{name:'移除头像',exact:true}).click();assert.equal(await page.locator('.profile-picture img').count(),0)
+  await page.getByRole('button',{name:'取消',exact:true}).click();await page.locator('.profile-picture img').waitFor({state:'attached'});assert.equal(f.writes,1)
   await page.getByRole('button',{name:'移除头像',exact:true}).click();await page.getByRole('button',{name:'保存修改',exact:true}).click();await saved(page);assert.equal(f.profile.hasAvatar,false)
   await category(page,'data','数据管理');await page.getByRole('button',{name:'重置本地偏好',exact:true}).click();await page.getByRole('button',{name:'确认重置',exact:true}).click()
   await category(page,'account','账户与工作空间');assert.equal(await page.getByRole('textbox',{name:'显示昵称',exact:true}).inputValue(),'新昵称');assert.equal(f.writes,2)
@@ -152,6 +162,33 @@ try{
   await open(page);await page.getByRole('textbox',{name:'显示昵称',exact:true}).fill('流式期间改名');await page.getByRole('button',{name:'保存修改',exact:true}).click();await saved(page)
   await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>window.streamNode.isConnected),true);assert.equal(streams,1);await page.getByRole('button',{name:'停止接收',exact:true}).click();assert.equal(await page.locator('.source-card').count(),0)
   records.push({case:'profile-save-keeps-single-stream-and-chat-instance',status:'PASS'});await close(f)
+ }
+ for(const theme of ['dark','light']) {
+  const f=await fixture({theme}),{page}=f,handle=page.getByRole('separator',{name:'调整侧栏宽度'})
+  await handle.waitFor();assert.equal(await handle.getAttribute('aria-valuenow'),'300')
+  const box=await handle.boundingBox();await page.mouse.move(box.x+4,box.y+150);await page.mouse.down();await page.mouse.move(box.x+124,box.y+150);await page.mouse.up()
+  assert.equal(await handle.getAttribute('aria-valuenow'),'420');assert.equal(await page.evaluate(()=>document.body.style.userSelect),'')
+  await page.reload();await handle.waitFor();assert.equal(await handle.getAttribute('aria-valuenow'),'420')
+  await page.getByRole('button',{name:'收起侧栏',exact:true}).click();assert.equal(await handle.count(),0)
+  assert.equal(Math.round((await page.locator('.chat-sidebar').boundingBox()).width),76)
+  await page.getByRole('button',{name:'展开侧栏',exact:true}).click();await handle.waitFor();assert.equal(await handle.getAttribute('aria-valuenow'),'420')
+  await handle.focus();await page.keyboard.press('Home');assert.equal(await handle.getAttribute('aria-valuenow'),'240')
+  await page.keyboard.press('ArrowRight');assert.equal(await handle.getAttribute('aria-valuenow'),'256')
+  await page.keyboard.press('End');assert.equal(await handle.getAttribute('aria-valuenow'),'480')
+  const end=await handle.boundingBox();await page.mouse.move(end.x+4,end.y+180);await page.mouse.down();await page.mouse.move(1100,end.y+180);await page.mouse.up();assert.equal(await handle.getAttribute('aria-valuenow'),'480')
+  await page.setViewportSize({width:800,height:900});await page.waitForFunction(()=>document.querySelector('.sidebar-resizer')?.getAttribute('aria-valuenow')==='360');assert.equal(await handle.getAttribute('aria-valuenow'),'360')
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+  await page.setViewportSize({width:1440,height:900});await handle.dblclick();assert.equal(await handle.getAttribute('aria-valuenow'),'300')
+  await page.screenshot({path:join(output,theme+'-sidebar-default.png')})
+  await page.setViewportSize({width:390,height:844});await handle.waitFor({state:'detached'});assert.equal(await handle.count(),0)
+  records.push({case:'sidebar-drag-keyboard-limits-reload-collapse-mobile',theme,status:'PASS'});await close(f)
+ }
+ {
+  const f=await fixture(),{page}=f
+  await page.addInitScript(()=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key==='rag_sidebar_width_v1')throw Error('fixture blocked');return original.call(this,key,value)}})
+  await page.reload();const handle=page.getByRole('separator',{name:'调整侧栏宽度'});await handle.waitFor();await handle.focus();await page.keyboard.press('ArrowRight');assert.equal(await handle.getAttribute('aria-valuenow'),'316')
+  await page.reload();await handle.waitFor();assert.equal(await handle.getAttribute('aria-valuenow'),'300')
+  records.push({case:'sidebar-storage-failure-keeps-resizing',status:'PASS'});await close(f)
  }
  assert.deepEqual(outbound,[]);assert.deepEqual(errors,[])
  await writeFile(join(output,'evidence.json'),JSON.stringify({records,outbound,errors,scope:'Synthetic HTTP and real Chrome file inputs; no real DB/accounts/providers'},null,2));console.log(JSON.stringify({groups:records.length,status:'PASS'}))

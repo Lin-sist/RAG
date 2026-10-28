@@ -6,11 +6,14 @@
     <div v-if="loadError" class="notice" role="status"><p>{{ loadError }}</p><button type="button" @click="load">重新读取资料</button></div>
     <form novalidate @submit.prevent="save">
       <div class="avatar-row">
-        <AccountAvatar class="profile-picture" :preview="preview || undefined" :removed="action === 'REMOVE'" :name="displayName || undefined" />
-        <div class="avatar-controls"><strong>{{ summaryName }}</strong><div v-if="baseline" class="buttons">
-          <button type="button" :disabled="busy" @click="fileInput?.click()">更换头像</button>
-          <button v-if="action === 'REPLACE' || (baseline.hasAvatar && action !== 'REMOVE')" type="button" :disabled="busy" @click="removeAvatar">移除头像</button>
-        </div><p>JPG / PNG，最多 2 MB；自动居中裁剪。</p></div>
+        <div class="avatar-editor">
+          <button class="avatar-replace" type="button" aria-label="更换头像" title="更换头像" :disabled="busy || !baseline" @click="fileInput?.click()">
+            <AccountAvatar class="profile-picture" :preview="preview || undefined" :removed="action === 'REMOVE'" :name="displayName || undefined" />
+            <span class="avatar-overlay" aria-hidden="true"><Camera :size="22" /></span>
+          </button>
+          <button v-if="action === 'REPLACE' || (baseline?.hasAvatar && action !== 'REMOVE')" class="avatar-remove" type="button" aria-label="移除头像" title="移除头像" :disabled="busy" @click="removeAvatar"><X :size="14" aria-hidden="true" /></button>
+        </div>
+        <div class="avatar-controls"><strong>{{ summaryName }}</strong><p>JPG / PNG，最多 2 MB；自动居中裁剪。</p></div>
         <input ref="fileInput" type="file" accept="image/jpeg,image/png" aria-label="选择头像文件" hidden @change="selectAvatar" />
       </div>
       <p v-if="avatarError" class="error" role="alert">{{ avatarError }}</p>
@@ -31,6 +34,7 @@
 
 <script setup lang="ts">
 import { computed, ref, nextTick, onMounted, onUnmounted } from 'vue'
+import { Camera, X } from 'lucide-vue-next'
 import { getProfile, putProfile, type Profile, type AvatarAction } from '@/api/profile'
 import { normalizeError } from '@/api/errors'
 import { normalizeProfileImage } from '@/utils/profileImage'
@@ -133,6 +137,12 @@ h2 { margin: 0 0 8px; font-size: 21px; font-weight: 600; }
 .intro,.hint,.avatar-controls p,.read-only p { color: var(--rag-text-secondary); font-size: 12px; line-height: 1.75; }
 .intro { margin: 0 0 26px; font-size: 13px; }
 .avatar-row { display: flex; align-items: center; gap: 18px; margin-bottom: 20px; }
+.avatar-editor { position: relative; flex: none; }
+button.avatar-replace { display: block; position: relative; border: 0; padding: 0; border-radius: 50%; min-height: 0; }
+.avatar-overlay { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; color: white; background: rgb(0 0 0 / .45); opacity: 0; transition: opacity .15s; pointer-events: none; }
+.avatar-replace:hover:not(:disabled) .avatar-overlay,.avatar-replace:focus-visible .avatar-overlay { opacity: 1; }
+button.avatar-remove { position: absolute; right: -2px; bottom: -2px; width: 28px; height: 28px; min-height: 28px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: var(--rag-bg-overlay); }
+@media (prefers-reduced-motion: reduce) { .avatar-overlay { transition: none; } }
 .profile-picture { width: 64px; height: 64px; font-size: 24px; background: var(--rag-bg-hover); outline-color: var(--rag-border); color: var(--rag-text-primary); }
 .avatar-controls { min-width: 0; } .avatar-controls strong { display: block; overflow-wrap: anywhere; margin-bottom: 10px; }
 .avatar-controls p { margin: 8px 0 0; }

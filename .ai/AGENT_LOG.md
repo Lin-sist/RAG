@@ -91,3 +91,15 @@
 - **验证与门禁**：前端完整 163/163、聚焦 17/17、最后一次含 vue-tsc 正式构建与 18 组浏览器通过，60 图已审阅代表图；DocAndScope PASS。截图/指纹、测试脚本和未验项见[客户端接入记录](../openspec/changes/mcp-access-console/client-onboarding-review.md)。后端未变，复用首版 Maven/协议证据，不跑无关 Maven/Python。
 - **修正与边界**：暗色 Logo 的 scoped :global 初稿误让整页反色，审图后收窄完整选择器，并以 html filter=none/Logo 局部 filter 回归；移动夹具改等挂载而非隐藏侧栏可见。Ego 最小化无法截图后用现有隔离 Chrome；原生缩放/设备/读屏与实际客户端接入未验。
 - **状态与提交**：REVIEW_READY，复制/打开只记待客户端验证，Cursor 安装意图在测试中被拦截；实际客户端安装、真实服务/model/provider/数据库写入/业务出站为 0，无新依赖或后端改动。保留先前改动，未暂存/提交/发布，建议 `feat(MCP): 增加客户端选择与专属接入引导`。
+
+## 2026-10-28 · profile-sidebar-polish（Type B：头像读取修复与说明清理）
+
+- **改动与大白话**：修改头像控制器、HTTP 回归及问答输入区三个文件；保存时显示的临时预览掩盖了重新读取返回 500 的缺陷，现让图片端点绕过 JSON 包装，首页不再堆放两行说明。
+- **验证与门禁**：加入生产 Advice 后先复现 GET 500，修复后 HTTP 3/3、资料契约 7/7、前端 163/163 与含 vue-tsc build 通过；SensitiveLogs PASS（450 Java），DocAndScope 随当前交互切片统一执行。详见[实施记录](../openspec/changes/profile-sidebar-polish/implementation-review.md)。
+- **风险与提交**：仅真实本地 Tomcat/隔离 H2 验证，实际 MySQL/账号/服务重启未验，无模型调用；未暂存或提交。用户随后确认继续交互方案，并明确 MCP 已验收。
+
+## 2026-10-28 · profile-sidebar-polish（Type C：确认后实现 D1–D3）
+
+- **改动与大白话**：两个前端模块改为点击头像圆框更换、角落小入口移除，以及拖动侧栏右边缘调整宽度；保留资料保存/取消，侧栏记住有效宽度并兼容折叠与移动抽屉。用户明确 MCP 已验收，登记接受记录并将活动指针切到当前 change。
+- **验证与门禁**：最终前端串行 163/163、真实隔离 Chrome 26 组、含 vue-tsc build 通过；头像 Java HTTP/契约 10/10 通过，SensitiveLogs（450 Java）与 DocAndScope PASS；代表截图已审。证据、初稿测试失败及修正见[实施记录](../openspec/changes/profile-sidebar-polish/implementation-review.md)。
+- **风险与提交**：实际后端未重启，实际 MySQL/账号/跨重启、设备/读屏与跨浏览器未验；无模型/provider/实际账号写入。当前 REVIEW_READY 待用户验收，未暂存、提交、push 或部署，建议 `fix(界面): 修复头像读回并精简头像与侧栏交互`。

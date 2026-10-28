@@ -1,6 +1,6 @@
 # MCP 接入页任务
 
-状态：`REVIEW_READY · ACCEPTANCE_PENDING`。D6 客户端选择与接入引导已实现并完成本地验证，见[客户端接入记录](client-onboarding-review.md)；首版证据见[实施记录](implementation-review.md)。未进行真实客户端安装、实际服务/模型调用、数据库写入或业务出站。
+状态：`USER_ACCEPTED · ARCHIVE_PENDING`，见[接受记录](acceptance.md)。D6 客户端选择与接入引导已实现并完成本地验证，见[客户端接入记录](client-onboarding-review.md)；首版证据见[实施记录](implementation-review.md)。未进行真实客户端安装、实际服务/模型调用、数据库写入或业务出站。
 
 ## 6. 客户端选择与专属接入（D6，2026-10-28 新授权）
 
@@ -45,4 +45,5 @@
 - [x] 5.2 两主题十二尺寸与十一组实际点击/键盘/失败/取消通过；原生 200% 页面缩放快捷键未生效，明确 SKIPPED，尺寸模拟不替代它。实体设备/读屏/跨浏览器未验。
 - [x] 5.3 MCP 使用说明与实施记录已更新，固定五请求及零真实 provider/业务出站/写入边界、既有 Shell 请求和未验项分别说明。
 - [x] 5.4 SensitiveLogs/DocAndScope 与差异范围通过，日志和实施记录完成；未暂存、提交、push 或发布。
-- [ ] 5.5 用户接受本 change 后再处理正式归档/baseline；不得提前释放活动指针或吞并其他待验收项。
+- [x] 5.5 用户明确 MCP 已验收，接受记录已登记并按要求切换活动指针。
+- [ ] 5.6 正式归档与 baseline 同步；保留真实客户端等未验项。

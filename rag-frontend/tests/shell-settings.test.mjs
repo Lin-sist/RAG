@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 
 globalThis.localStorage = { getItem() { return null }, setItem() {}, removeItem() {} }
 globalThis.document = { activeElement: null, body: { style: { overflow: '' } }, addEventListener() {}, removeEventListener() {}, querySelector() { return null } }
-globalThis.window = { location: { href: 'http://localhost/' }, navigator: { userAgent: 'fixture' }, matchMedia() { return { matches: false, addEventListener() {}, removeEventListener() {} } }, addEventListener() {}, removeEventListener() {} }
+globalThis.window = { innerWidth: 1440, location: { href: 'http://localhost/' }, navigator: { userAgent: 'fixture' }, matchMedia() { return { matches: false, addEventListener() {}, removeEventListener() {} } }, addEventListener() {}, removeEventListener() {} }
 const server = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true, include: [] },
   server: { middlewareMode: true, hmr: { server: createHttpServer() } },
   resolve: { alias: { '@': fileURLToPath(new URL('../src', import.meta.url)) } },
@@ -114,7 +114,8 @@ try {
     }
     const missing = await html()
     assert.match(missing, /已登录用户/); assert.match(missing, /资料暂不可用/)
-    assert.doesNotMatch(missing, /lin@example|sk-rag|更新密码|重新生成|保存更改|换头像/)
+    assert.doesNotMatch(missing, /lin@example|sk-rag|更新密码|重新生成|保存更改/)
+    assert.match(missing, /class="avatar-replace"[^>]*disabled/)
     useAuthStore(pinia).setUserInfo({ id: 901, username: 'fixture user', email: '' })
     const known = await html()
     assert.match(known, /fixture user/); assert.match(known, /未提供/)

@@ -1,6 +1,6 @@
 # MCP 客户端选择与接入引导记录
 
-日期：2026-10-28。状态：`REVIEW_READY · ACCEPTANCE_PENDING`。用户在明确选择“接入按钮 → Codex/Claude Code/Cursor Logo → 专属接入”后授权设计与实现；本轮属于同一 change 的 D6。没有实际写入客户端配置、打开安装提示、启用服务、探测真实后端、数据库写入或模型调用。
+日期：2026-10-28。当前状态：`USER_ACCEPTED · ARCHIVE_PENDING`，见[接受记录](acceptance.md)。以下保留 D6 的实现与本地验证证据：没有实际写入客户端配置、打开安装提示、启用服务、探测真实后端、数据库写入或模型调用。
 
 ## 💡 30秒人话导读
 

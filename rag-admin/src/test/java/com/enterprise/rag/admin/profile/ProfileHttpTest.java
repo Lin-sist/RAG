@@ -5,6 +5,7 @@ import com.enterprise.rag.admin.profile.mapper.ProfileMapper;
 import com.enterprise.rag.admin.security.CurrentUserService;
 import com.enterprise.rag.auth.model.UserPrincipal;
 import com.enterprise.rag.common.exception.GlobalExceptionHandler;
+import com.enterprise.rag.common.model.ApiResponseAdvice;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.MultipartConfigElement;
 import org.apache.ibatis.mapping.Environment;
@@ -92,7 +93,7 @@ class ProfileHttpTest {
     @Configuration(proxyBeanMethods = false)
     @EnableWebMvc
     @EnableTransactionManagement
-    @Import({ProfileController.class, ProfileService.class, CurrentUserService.class, AvatarNormalizer.class, GlobalExceptionHandler.class})
+    @Import({ProfileController.class, ProfileService.class, CurrentUserService.class, AvatarNormalizer.class, GlobalExceptionHandler.class, ApiResponseAdvice.class})
     static class App {
         @Bean TomcatServletWebServerFactory webServerFactory() throws Exception {
             var server = new TomcatServletWebServerFactory(0); server.setAddress(InetAddress.getLoopbackAddress()); return server;

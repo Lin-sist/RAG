@@ -52,3 +52,7 @@
 ## 11. Vue scoped 样式中的 :global 选择器范围
 
 - **陷阱与对策**：当前编译器会将 `:global(html.dark) .icon` 替换为整个 `html.dark` 选择器，局部 filter 会误作用整页。将完整限定选择器放进 `:global(html.dark .component .icon)`；浏览器回归还需检查祖先 filter，单测子元素背景色无法发现整页反色。
+
+## 12. 图片接口与生产响应包装
+
+- **陷阱与对策**：头像保存后的 Blob 预览能掩盖 GET 失败；返回 byte[] 的图片端点须使用既有 RawResponse，HTTP 回归须加载生产 ApiResponseAdvice 并验证重新下载的 PNG 可解码，否则漏测全局包装引起的 500。

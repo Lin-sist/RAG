@@ -3,6 +3,7 @@ package com.enterprise.rag.admin.controller;
 import com.enterprise.rag.admin.profile.*;
 import com.enterprise.rag.common.exception.BusinessException;
 import com.enterprise.rag.common.model.ApiResponse;
+import com.enterprise.rag.common.model.RawResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,7 @@ public class ProfileController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponse.success(service.current(principal)));
     }
     @GetMapping("/avatar")
+    @RawResponse
     public ResponseEntity<byte[]> avatar(@AuthenticationPrincipal UserDetails principal) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).header("X-Content-Type-Options", "nosniff")
                 .contentType(MediaType.IMAGE_PNG).body(service.avatar(principal));

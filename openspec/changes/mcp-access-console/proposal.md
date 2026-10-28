@@ -1,6 +1,6 @@
 # MCP 接入页与有界连接检查
 
-> 日期：2026-10-28。分级：Type C。状态：`APPROVED · REVIEW_READY`。用户明确需要“接入按钮 → Agent Logo → 客户端专属接入”并授权后，D6 已完成实现与本地验证，见[客户端接入记录](client-onboarding-review.md)。首版证据仍见[实施记录](implementation-review.md)。本 change 尚未接受，无实际客户端安装、真实服务/模型调用、提交或部署授权。
+> 日期：2026-10-28。分级：Type C。状态：`USER_ACCEPTED · ARCHIVE_PENDING`，见[接受记录](acceptance.md)。D6 已完成实现与本地验证，见[客户端接入记录](client-onboarding-review.md)。首版证据仍见[实施记录](implementation-review.md)。未执行实际客户端安装、真实服务/模型调用、提交或部署。
 
 ## 为什么改
 
