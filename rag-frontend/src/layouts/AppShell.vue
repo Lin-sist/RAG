@@ -1,5 +1,5 @@
 <template>
-  <div class="app-shell">
+  <div class="app-shell" :inert="reader.target ? true : undefined">
     <AppSidebar v-if="auth.isLoggedIn" :key="auth.sessionRevision" @open-settings="openSettings" />
 
     <section class="shell-content">
@@ -14,6 +14,7 @@
       v-model="settingsOpen"
       :initial-tab="settingsInitialTab"
     />
+    <DocumentReaderDrawer />
   </div>
 </template>
 
@@ -22,6 +23,7 @@ import { ref, watch, provide, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
+import { useDocumentReaderStore } from '@/stores/documentReader'
 import { useProfileAvatarStore } from '@/stores/profileAvatar'
 import { useKnowledgeBaseStore } from '@/stores/knowledgeBase'
 import { useChatStore } from '@/stores/chat'
@@ -29,8 +31,10 @@ import { getSessionContext } from '@/api/sessionContext'
 import { createSessionContextLoader, retrySessionContextKey } from '@/utils/sessionContext'
 import AppSidebar from '@/components/layout/AppSidebar.vue'
 import SettingsModal from '@/components/settings/SettingsModal.vue'
+import DocumentReaderDrawer from '@/components/document/DocumentReaderDrawer.vue'
 
 const settingsOpen = ref(false)
+const reader = useDocumentReaderStore()
 const auth = useAuthStore(), knowledgeBases = useKnowledgeBaseStore(), chat = useChatStore(), router = useRouter()
 const profileAvatar = useProfileAvatarStore()
 const context = createSessionContextLoader(auth, getSessionContext, () => {

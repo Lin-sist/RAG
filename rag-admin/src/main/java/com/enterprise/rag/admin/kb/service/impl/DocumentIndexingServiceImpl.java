@@ -79,6 +79,9 @@ public class DocumentIndexingServiceImpl implements DocumentIndexingService {
     private final GenAiTelemetry telemetry;
 
     @Autowired
+    private com.enterprise.rag.admin.kb.service.DocumentTextSnapshotService textSnapshots;
+
+    @Autowired
     public DocumentIndexingServiceImpl(DocumentService documentService,
             KnowledgeBaseService knowledgeBaseService,
             DocumentProcessor documentProcessor,
@@ -334,6 +337,7 @@ public class DocumentIndexingServiceImpl implements DocumentIndexingService {
             finalizeIndex(tenantId, task.getTaskId(), document.getKbId(), document.getId(), result, chunks,
                     collectionName, prepared, ignored -> {
                     });
+            captureText(tenantId, task.getTaskId(), document.getKbId(), document.getId(), result);
             cleanupCompletedInput(tenantId, document.getId(), document.getFilePath());
         } catch (IOException e) {
             throw new RuntimeException("Failed to close durable index input", e);
@@ -399,6 +403,7 @@ public class DocumentIndexingServiceImpl implements DocumentIndexingService {
                                 tenantId, documentId, existing.getChunkCount());
                         documentService.updateContentHash(
                                 tenantId, documentId, result.contentHash());
+                        captureText(tenantId, taskId, kbId, documentId, result);
                         progressCallback.accept(AsyncTask.TaskProgress.of(100, "文档内容已存在，复用已有索引"));
                         cleanupCompletedInput(tenantId, documentId, storageKey);
                         return result;
@@ -427,6 +432,7 @@ public class DocumentIndexingServiceImpl implements DocumentIndexingService {
                 ProcessResult indexed = indexWithRetry(
                         tenantId, taskId, kbId, documentId, fileName, documentTitle, result, chunks, collectionName,
                         progressCallback, leaseGuard);
+                captureText(tenantId, taskId, kbId, documentId, indexed);
                 cleanupCompletedInput(tenantId, documentId, storageKey);
                 return indexed;
             }
@@ -617,6 +623,14 @@ public class DocumentIndexingServiceImpl implements DocumentIndexingService {
 
         progressCallback.accept(AsyncTask.TaskProgress.of(100, "文档处理完成"));
         return result;
+    }
+
+    private void captureText(long tenantId, String taskId, long kbId, long documentId, ProcessResult result) {
+        if (textSnapshots == null) return; // Directly constructed legacy test fixtures have no Spring injection.
+        try { textSnapshots.capture(tenantId, taskId, kbId, documentId, result.contentHash(), result.rawContent()); }
+        catch (RuntimeException failure) {
+            log.warn("Document text snapshot unavailable: documentId={}, errorType={}", documentId, failure.getClass().getSimpleName());
+        }
     }
 
     private record PreparedIndex(

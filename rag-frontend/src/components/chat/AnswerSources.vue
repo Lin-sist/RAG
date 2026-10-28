@@ -2,7 +2,8 @@
   <section class="answer-sources" aria-label="引用来源">
     <h3><FileText :size="14" aria-hidden="true" />引用来源</h3>
     <div v-if="citations?.length" class="source-list">
-      <details v-for="(citation, index) in citations" :key="`${resetKey}:${index}`" class="source-card" :open="initiallyExpanded">
+      <div v-for="(citation, index) in citations" :key="`${resetKey}:${index}`" class="source-entry">
+      <details class="source-card" :open="initiallyExpanded">
         <summary :aria-label="`来源片段：${citationLabel(citation)}`">
           <FileText :size="17" class="source-icon" aria-hidden="true" />
           <span class="source-heading">
@@ -15,6 +16,9 @@
         </summary>
         <p class="source-snippet">{{ citation.snippet || '此来源未返回片段' }}</p>
       </details>
+        <button v-if="canRead(citation)" type="button" class="source-reader" :aria-label="`查看文档 ${citationLabel(citation)}`" @click="openReader(citation, $event)">查看文档</button>
+        <p v-else class="source-unavailable">此来源缺少文档定位信息</p>
+      </div>
     </div>
     <p v-else class="source-empty">{{ hint || '本回答未返回可展示来源' }}</p>
   </section>
@@ -25,7 +29,11 @@ import { FileText, ChevronDown } from 'lucide-vue-next'
 import type { Citation } from '@/types/qa'
 import { citationLabel, formatRelevanceScore } from '@/utils/qaPresentation'
 import { usePreferencesStore } from '@/stores/preferences'
-defineProps<{ citations?: Citation[]; hint?: string; resetKey: string | number }>()
+import { useDocumentReaderStore } from '@/stores/documentReader'
+const props = defineProps<{ citations?: Citation[]; hint?: string; resetKey: string | number; kbId?: number | null }>()
+const reader = useDocumentReaderStore()
+function canRead(citation: Citation) { return Number.isSafeInteger(props.kbId) && Number(props.kbId) > 0 && Number.isSafeInteger(citation.documentId) && Number(citation.documentId) > 0 && !!citation.chunkId?.trim() }
+function openReader(citation: Citation, event?: Event) { if (canRead(citation)) reader.open({ kbId: props.kbId!, documentId: citation.documentId!, chunkId: citation.chunkId! }, event) }
 // Snapshot once; a settings change must not override a reader's toggle.
 const initiallyExpanded = usePreferencesStore().values.sources === 'expanded'
 </script>
@@ -51,5 +59,8 @@ details[open] .source-chevron { transform: rotate(180deg); }
 details[open] .source-preview { display: none; }
 .source-score { display: block; margin: 6px 0 0; font-size: 11px; color: var(--rag-text-secondary); }
 .source-empty { margin: 0; padding: 12px 14px; border: 1px dashed var(--rag-border); border-radius: 10px; color: var(--rag-text-secondary); font-size: 12px; line-height: 1.6; }
+.source-reader { margin-top: 10px; min-height: 40px; border: 1px solid var(--rag-border); border-radius: 7px; background: transparent; color: var(--rag-text-primary); padding: 8px 12px; cursor: pointer; }
+.source-reader:focus-visible { outline: 2px solid var(--rag-primary); outline-offset: 3px; }
+.source-unavailable { color: var(--rag-text-secondary); font-size: 12px; }
 @media (max-width: 480px) { .source-toggle { display: none; } }
 </style>

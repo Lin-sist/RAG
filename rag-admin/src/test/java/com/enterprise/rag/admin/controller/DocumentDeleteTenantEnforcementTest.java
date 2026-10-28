@@ -144,6 +144,7 @@ class DocumentDeleteTenantEnforcementTest {
         localDocument.setKbId(KB_ID);
         localDocument.setTitle("local-document");
         when(documentMapper.selectByTenantAndId(TENANT_A, DOCUMENT_ID)).thenReturn(localDocument);
+        when(documentMapper.lockByTenantAndIdForUpdate(TENANT_A, DOCUMENT_ID)).thenReturn(localDocument);
 
         var response = controller.deleteDocument(KB_ID, DOCUMENT_ID, principal);
 

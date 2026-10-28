@@ -1,0 +1,71 @@
+import { createServer as createHttpServer } from 'node:http'
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createServer } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import { createRenderer, h, nextTick, reactive, ssrContextKey } from 'vue'
+import { createPinia } from 'pinia'
+import { routeLocationKey } from 'vue-router'
+import { fileURLToPath } from 'node:url'
+globalThis.localStorage = { getItem() { return null }, setItem() {}, removeItem() {} }
+globalThis.HTMLElement = class {}
+globalThis.document = { activeElement: null }
+globalThis.__reader = { calls: [], handle: async () => ({ data: { data: {} } }) }
+const server = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, hmr: { server: createHttpServer() } }, appType: 'custom',
+  resolve: { alias: { '@': fileURLToPath(new URL('../src', import.meta.url)) } }, plugins: [vue(), {
+    name: 'reader-requests', enforce: 'pre', resolveId(id, importer) { if (id === './request' && importer?.replaceAll('\\', '/').includes('/src/api/')) return '\0reader-api' },
+    load(id) { if (id === '\0reader-api') return `export default { get(url,config) { globalThis.__reader.calls.push({url,config}); return globalThis.__reader.handle(url,config) } }` },
+  }] })
+const renderer = createRenderer({ createElement: type => ({ type, children: [] }), createText: text => ({ text }), createComment: text => ({ text }), setText(n,t) { n.text=t }, setElementText(n,t) { n.text=t }, insert(n,p) { n.parent=p; p.children.push(n) }, remove(n) { n.parent.children=n.parent.children.filter(x=>x!==n) }, parentNode:n=>n.parent, nextSibling:()=>null, patchProp() {} })
+const flush=async()=>{for(let i=0;i<20;i++){await Promise.resolve();await nextTick()}}
+const response=data=>({data:{data}})
+const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{resolve,promise}}
+const meta=(id,mode='PARSED_TEXT')=>({documentId:id,title:`document-${id}`,fileType:'md',status:'COMPLETED',mode,version:'v1',totalChars:6,chunkCount:24})
+const text=(cursor=0)=>({version:'v1',start:cursor,end:cursor+3,text:'abc',totalChars:6,nextCursor:cursor===0?3:null})
+try {
+  const Drawer=(await server.ssrLoadModule('/src/components/document/DocumentReaderDrawer.vue')).default
+  const {useDocumentReaderStore}=await server.ssrLoadModule('/src/stores/documentReader.ts')
+  const {useAuthStore}=await server.ssrLoadModule('/src/stores/auth.ts')
+  const {readerHighlight}=await server.ssrLoadModule('/src/utils/documentReader.ts')
+  const Sources=(await server.ssrLoadModule('/src/components/chat/AnswerSources.vue')).default
+  function mount() {
+    const pinia=createPinia(), store=useDocumentReaderStore(pinia),auth=useAuthStore(pinia),route=reactive({fullPath:'/chat'})
+    const app=renderer.createApp({...Drawer,render:()=>h('div')});app.use(pinia);app.provide(ssrContextKey,{});app.provide(routeLocationKey,route);app.mount({children:[]})
+    return {app,store,auth,route,state:app._instance.setupState}
+  }
+  await test('reader pages only GET content and retains exact navigation positions',async()=>{
+    globalThis.__reader.calls=[];globalThis.__reader.handle=async(url,c)=>response(url.endsWith('/text')?text(c.params.cursor):meta(1))
+    const m=mount();m.store.open({kbId:7,documentId:1});await flush();assert.equal(m.state.textPage.start,0)
+    await m.state.nextPage();assert.equal(m.state.textPage.start,3);assert.deepEqual(m.state.previous,[0]);await m.state.previousPage();assert.equal(m.state.textPage.start,0)
+    assert.ok(globalThis.__reader.calls.every(c=>c.url.includes('/reader')&&!c.url.includes('/ask')));m.app.unmount()
+  })
+  await test('late metadata or page cannot restore a closed, switched or logged-out reader',async()=>{
+    const old=deferred();globalThis.__reader.handle=async(url,c)=>url.includes('/documents/1/')?old.promise:response(url.endsWith('/text')?text(c.params.cursor):meta(2))
+    const m=mount();m.store.open({kbId:7,documentId:1});m.store.open({kbId:7,documentId:2});await flush();old.resolve(response(meta(1)));await flush();assert.equal(m.state.info.documentId,2)
+    const page=deferred();globalThis.__reader.handle=()=>page.promise;const pending=m.state.nextPage();m.auth.sessionRevision++;page.resolve(response(text(3)));await pending;await flush();assert.equal(m.store.target,null);assert.equal(m.state.textPage,null);assert.deepEqual(m.state.previous,[]);m.app.unmount()
+  })
+  await test('failed focus clears content and never substitutes a guessed document',async()=>{
+    globalThis.__reader.handle=async url=>{if(url.endsWith('/focus'))throw Error('deleted source');return response(meta(1))}
+    const m=mount();m.store.open({kbId:7,documentId:1,chunkId:'gone'});await flush();assert.equal(m.state.info,null);assert.ok(m.state.error);assert.equal(m.state.textPage,null);m.app.unmount()
+  })
+  await test('legacy focus starts at actual target block and route navigation clears private text',async()=>{
+    globalThis.__reader.handle=async(url,c)=>response(url.endsWith('/focus')?{chunk:{chunkId:'hit',chunkIndex:22,content:'actual'},location:'CHUNK_ONLY',cursor:null}:url.endsWith('/chunks')?{chunks:[{chunkId:'hit',chunkIndex:22,content:'actual'}],nextAfterIndex:null}:meta(1,'INDEXED_CHUNKS'))
+    const m=mount();m.store.open({kbId:7,documentId:1,chunkId:'hit'});await flush();assert.equal(m.state.position,21);assert.equal(m.state.chunkPage.chunks[0].content,'actual');m.route.fullPath='/kb';await flush();assert.equal(m.store.target,null);m.app.unmount()
+  })
+  await test('highlight uses only verified matching-version intersection without interpreting HTML',()=>{
+    const page={version:'v1',start:10,end:16,text:'<a>😀x'}
+    assert.deepEqual(readerHighlight(page,{version:'v1',location:'EXACT',start:12,end:17}),{before:'<a',hit:'>😀x',after:''})
+    assert.equal(readerHighlight(page,{version:'other',location:'EXACT',start:10,end:16}).hit,'')
+    assert.equal(readerHighlight(page,{version:'v1',location:'CHUNK_ONLY',start:10,end:16}).hit,'')
+  })
+  await test('source identity stays with its answer instead of the currently selected KB',async()=>{
+    const pinia=createPinia();const app=renderer.createApp({...Sources,render:()=>h('div')},{kbId:7,resetKey:1});app.use(pinia);app.provide(ssrContextKey,{});app.mount({children:[]})
+    const s=app._instance.setupState;assert.equal(s.canRead({documentId:9,chunkId:'hit'}),true);assert.equal(s.canRead({documentTitle:'guess.md'}),false)
+    s.openReader({documentId:9,chunkId:'hit'});assert.deepEqual(useDocumentReaderStore(pinia).target,{kbId:7,documentId:9,chunkId:'hit'});app.unmount()
+  })
+  await test('early focus release preserves the trigger until the drawer model actually closes',()=>{
+    let focused=0;const trigger=new HTMLElement();trigger.isConnected=true;trigger.focus=()=>{focused++;document.activeElement=trigger};document.activeElement=trigger
+    const store=useDocumentReaderStore(createPinia());store.open({kbId:7,documentId:1});store.restoreFocus();assert.equal(focused,0)
+    document.activeElement=null;store.close();store.restoreFocus();assert.equal(focused,1);store.restoreFocus();assert.equal(focused,1);document.activeElement=null
+  })
+} finally {await server.close();delete globalThis.__reader}

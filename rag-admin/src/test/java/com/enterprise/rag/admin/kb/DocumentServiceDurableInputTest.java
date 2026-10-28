@@ -38,7 +38,7 @@ class DocumentServiceDurableInputTest {
         document.setKbId(10L);
         document.setFilePath("objects/v2/77/durable.bin");
 
-        when(documentMapper.selectByTenantAndId(77L, 9L)).thenReturn(document);
+        when(documentMapper.lockByTenantAndIdForUpdate(77L, 9L)).thenReturn(document);
         when(chunkMapper.selectByTenantAndDocumentId(77L, 9L)).thenReturn(List.of());
         when(inputStore.delete(77L, "objects/v2/77/durable.bin"))
                 .thenReturn(IndexInputStore.DeleteResult.DELETED);
@@ -67,7 +67,7 @@ class DocumentServiceDurableInputTest {
         document.setKbId(10L);
         document.setFilePath("objects/v2/77/durable.bin");
 
-        when(documentMapper.selectByTenantAndId(77L, 9L)).thenReturn(document);
+        when(documentMapper.lockByTenantAndIdForUpdate(77L, 9L)).thenReturn(document);
         when(chunkMapper.selectByTenantAndDocumentId(77L, 9L)).thenReturn(List.of());
         when(inputStore.delete(77L, "objects/v2/77/durable.bin"))
                 .thenReturn(IndexInputStore.DeleteResult.FAILED);

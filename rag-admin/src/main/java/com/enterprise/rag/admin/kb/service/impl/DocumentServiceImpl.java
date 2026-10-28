@@ -38,6 +38,9 @@ public class DocumentServiceImpl implements DocumentService {
     private final KeywordIndex keywordIndex;
     private final IndexInputStore indexInputStore;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.enterprise.rag.admin.kb.mapper.DocumentTextSnapshotMapper textSnapshots;
+
     @Override
     @Transactional
     public Document create(Document document) {
@@ -176,7 +179,7 @@ public class DocumentServiceImpl implements DocumentService {
     @Override
     @Transactional
     public boolean delete(long tenantId, Long id) {
-        Optional<Document> docOpt = getById(tenantId, id);
+        Optional<Document> docOpt = Optional.ofNullable(documentMapper.lockByTenantAndIdForUpdate(tenantId, id));
         if (docOpt.isEmpty()) {
             return false;
         }
@@ -212,6 +215,10 @@ public class DocumentServiceImpl implements DocumentService {
         }
 
         chunkMapper.deleteByTenantAndDocumentId(tenantId, id);
+        if (textSnapshots != null) {
+            textSnapshots.deletePages(tenantId, id);
+            textSnapshots.delete(tenantId, id);
+        }
         return documentMapper.deleteByTenantAndId(tenantId, id) > 0;
     }
 

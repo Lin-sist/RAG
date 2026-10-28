@@ -96,8 +96,11 @@ class DocumentIndexingServiceImplTest {
         return new com.enterprise.rag.core.vectorstore.TenantVectorScope(77L, 10L, collectionName);
     }
 
+    private final com.enterprise.rag.admin.kb.service.DocumentTextSnapshotService readerSnapshots = mock(com.enterprise.rag.admin.kb.service.DocumentTextSnapshotService.class);
+
     @BeforeEach
     void setUpAcceptedTaskId() {
+        ReflectionTestUtils.setField(service, "textSnapshots", readerSnapshots);
         when(indexTaskLedger.createAccepted(anyLong(), any(Long.class), any(Long.class)))
                 .thenAnswer(invocation -> "task-" + invocation.<Long>getArgument(1));
     }
@@ -109,6 +112,30 @@ class DocumentIndexingServiceImplTest {
                 .thenAnswer(invocation -> new java.io.ByteArrayInputStream("durable-body".getBytes()));
         when(indexInputStore.delete(77L, "objects/v2/77/input.bin"))
                 .thenReturn(IndexInputStore.DeleteResult.DELETED);
+    }
+
+    @Test
+    void duplicateUploadCapturesOwnTextWithoutEmbeddingOrCopyingChunks() throws Exception {
+        var file = new MockMultipartFile("file", "duplicate.md", "text/markdown", "content".getBytes());
+        var created = new Document(); created.setId(99L); created.setTitle("duplicate.md");
+        var existing = new Document(); existing.setId(8L); existing.setStatus("COMPLETED"); existing.setChunkCount(1);
+        var result = ProcessResult.duplicate("existing", "hash-duplicate", "content");
+        when(documentParserFactory.isSupported("md")).thenReturn(true);
+        stubStoredInput();
+        when(documentService.create(any(Document.class))).thenReturn(created);
+        when(asyncTaskManager.submit(eq(77L), any(String.class), eq("DOCUMENT_INDEX"), eq(20L),
+                org.mockito.ArgumentMatchers.<AsyncTask<ProcessResult>>any()))
+                .thenReturn(new TaskHandle<>("task-99", CompletableFuture.completedFuture(result)));
+        when(documentProcessor.process(any())).thenReturn(result);
+        when(documentService.getByKnowledgeBaseAndContentHash(77L,10L,"hash-duplicate")).thenReturn(Optional.of(existing));
+        service.submitIndexing(77L,10L,20L,file,null);
+        ArgumentCaptor<AsyncTask<ProcessResult>> capture = ArgumentCaptor.forClass(AsyncTask.class);
+        verify(asyncTaskManager).submit(eq(77L),any(String.class),eq("DOCUMENT_INDEX"),eq(20L),capture.capture());
+        capture.getValue().execute(progress -> {});
+        verify(readerSnapshots).capture(77L,"task-99",10L,99L,"hash-duplicate","content");
+        verify(indexInputStore).delete(77L,"objects/v2/77/input.bin");
+        verify(embeddingService,never()).embedBatch(anyLong(),anyList());
+        verify(sqlFinalizer,never()).finalizeSql(anyLong(),any(String.class),anyLong(),anyLong(),any(String.class),anyList());
     }
 
     @Test
@@ -307,6 +334,11 @@ class DocumentIndexingServiceImplTest {
                 .when(sqlFinalizer).finalizeSql(eq(77L), eq("task-99"), eq(10L), eq(99L),
                         eq("hash-1"), anyList());
 
+        var snapshots = mock(com.enterprise.rag.admin.kb.service.DocumentTextSnapshotService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "textSnapshots", snapshots);
+        doThrow(new IllegalStateException("synthetic snapshot failure")).when(snapshots)
+                .capture(77L,"task-99",10L,99L,"hash-1","content");
+
         service.submitIndexing(77L, 10L, 20L, file, "retry.md");
 
         ArgumentCaptor<AsyncTask<ProcessResult>> taskCaptor = ArgumentCaptor.forClass(AsyncTask.class);
@@ -322,6 +354,7 @@ class DocumentIndexingServiceImplTest {
         verify(documentService).updateInputState(77L, 99L, IndexInputState.CLEANUP_PENDING.name());
         verify(indexInputStore).delete(77L, "objects/v2/77/input.bin");
         verify(documentService).updateInputState(77L, 99L, IndexInputState.CLEANED.name());
+        verify(snapshots).capture(77L,"task-99",10L,99L,"hash-1","content");
         verify(documentService, never()).updateStatus(99L, DocumentStatus.FAILED.name());
         verify(knowledgeBaseService, never()).updateDocumentCount(10L, 1);
     }
@@ -506,6 +539,7 @@ class DocumentIndexingServiceImplTest {
                 any(com.enterprise.rag.core.vectorstore.TenantVectorScope.class), anyList());
         verify(sqlFinalizer).finalizeSql(eq(77L), eq("task-160"), eq(10L), eq(160L),
                 eq("hash-160"), anyList());
+        verify(readerSnapshots).capture(77L, "task-160", 10L, 160L, "hash-160", "content");
         verify(documentService, never()).getById(160L);
         verify(knowledgeBaseService, never()).getById(10L);
         verify(indexInputStore).delete(77L, "objects/v2/77/input.bin");

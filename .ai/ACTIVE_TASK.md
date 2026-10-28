@@ -1,17 +1,17 @@
 # Active Task
-
 ## Status
 
-`ACTIVE · REVIEW_READY`。头像读取修复、头像框编辑与桌面侧栏调宽已完成本地验证，待用户验收；MCP 已由用户验收，正式归档待处理（WIP = 1/1）。
+`ACTIVE · REVIEW_READY`。文档阅读器已实现并完成本地验证，待用户实际使用验收；用户已授予本轮 commit（WIP = 1/1）。
 
 ## Active (WIP Limit = 1)
 
-- **profile-sidebar-polish**：[设计](../openspec/changes/profile-sidebar-polish/design.md) / [任务](../openspec/changes/profile-sidebar-polish/tasks.md)。2026-10-28 用户确认方案并要求继续实现；无提交、部署或归档授权。
+- **document-source-reader**：[设计](../openspec/changes/document-source-reader/design.md) / [任务](../openspec/changes/document-source-reader/tasks.md)。2026-10-28 用户批准实现及 commit；无 push、部署或本项验收/归档授权。
 
 ## Parked & Remaining Evidence Debt
 
 | ID / 债务项 | 当前状态 | 停放原因 / 唤醒条件 | 详情入口 |
 | :--- | :--- | :--- | :--- |
+| **profile-sidebar-polish** | `USER_ACCEPTED · ARCHIVE_PENDING` | 用户明确头像与侧栏可以验收；原真实环境缺口保留，正式归档待处理 | [接受记录](../openspec/changes/profile-sidebar-polish/acceptance.md) |
 | **mcp-access-console** | `USER_ACCEPTED · ARCHIVE_PENDING` | 用户明确 MCP 已验收；真实客户端接入证据及正式归档待处理 | [接受记录](../openspec/changes/mcp-access-console/acceptance.md) |
 | **account-profile-editing** | `USER_ACCEPTED · ARCHIVE_PENDING` | 用户已明确接受并转向 MCP 规划；正式归档/baseline 待处理，原 MySQL/真实账号/设备证据缺口保留 | [接受记录](../openspec/changes/account-profile-editing/acceptance.md) |
 | **settings-modal-preferences** | `REVIEW_READY · ACCEPTANCE_PENDING` | 用户转向个人资料编辑；原设置未接受/归档 | [任务与证据](../openspec/changes/settings-modal-preferences/tasks.md) |

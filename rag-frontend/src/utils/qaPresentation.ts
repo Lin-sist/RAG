@@ -5,6 +5,7 @@ import type { StructuredStreamResult } from '@/composables/useSSE'
 import { parseExecutionTrace, type ExecutionTrace } from './executionTrace'
 
 export interface ChatPresentationMessage {
+    kbId?: number | null
     id: string
     role: 'user' | 'assistant'
     content: string
@@ -116,6 +117,7 @@ export function buildHistoryMessages(record: QAHistoryDTO): ChatPresentationMess
         },
         {
             id: `history_${record.id}_assistant`,
+            kbId: record.kbId,
             role: 'assistant',
             content: record.answer || '历史回答为空',
             loading: false,

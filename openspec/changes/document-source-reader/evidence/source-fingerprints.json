@@ -1,0 +1,114 @@
+{
+  "baseHead": "aa57776791eb4b80d5da75c2b982ea1b23698004",
+  "files": [
+    {
+      "path": "rag-admin/src/main/java/com/enterprise/rag/admin/controller/DocumentReaderController.java",
+      "sha256": "cb8534f847ae645cf630ab65e14f588b38843d731da6aafdf949ec079cc45db3"
+    },
+    {
+      "path": "rag-admin/src/main/java/com/enterprise/rag/admin/kb/entity/DocumentTextSnapshot.java",
+      "sha256": "8ec044709da1b374e5ad318709a241b255a6f4f6ef1823ecb59f0e4f69582085"
+    },
+    {
+      "path": "rag-admin/src/main/java/com/enterprise/rag/admin/kb/mapper/DocumentChunkMapper.java",
+      "sha256": "20e7cdeb4835640696b13c9e8cede5844d7dd5bb390334ff04f5732a0e07150f"
+    },
+    {
+      "path": "rag-admin/src/main/java/com/enterprise/rag/admin/kb/mapper/DocumentTextSnapshotMapper.java",
+      "sha256": "d83d5d9eee4597185e708aa3dc793ef4e329a2cc57c01eb263708e687c94af8c"
+    },
+    {
+      "path": "rag-admin/src/main/java/com/enterprise/rag/admin/kb/service/DocumentReaderService.java",
+      "sha256": "95ed5d2a210b10abc58174f455e510dbff7975c9c6be6a02a2efbb4916292009"
+    },
+    {
+      "path": "rag-admin/src/main/java/com/enterprise/rag/admin/kb/service/DocumentTextLocator.java",
+      "sha256": "2f1f055e828f44f2b037193dfe75b2e96d106e6cc527ebea78f72969f0305f51"
+    },
+    {
+      "path": "rag-admin/src/main/java/com/enterprise/rag/admin/kb/service/DocumentTextSnapshotService.java",
+      "sha256": "f786a56e43ff2c865b2b9f753c1668871c40e7b7d5172b78e8ef9291fcefe2fc"
+    },
+    {
+      "path": "rag-admin/src/main/java/com/enterprise/rag/admin/kb/service/impl/DocumentIndexingServiceImpl.java",
+      "sha256": "952d3309297bfb803c6e64ced79408a792c517950c66e21048fe8266f29e9470"
+    },
+    {
+      "path": "rag-admin/src/main/java/com/enterprise/rag/admin/kb/service/impl/DocumentServiceImpl.java",
+      "sha256": "fce7bad31d588e1f0232523e9e55aec8d49b84becad970e8c1d9f31e69d846bb"
+    },
+    {
+      "path": "rag-admin/src/main/resources/db/migration/V15__document_text_snapshot.sql",
+      "sha256": "9047a20bd5238bb49b1cbfa81828ffcbd0cc7a914b98da2d70c8115173e30c05"
+    },
+    {
+      "path": "rag-admin/src/test/java/com/enterprise/rag/admin/controller/DocumentDeleteTenantEnforcementTest.java",
+      "sha256": "dd7b6563a6495db8e5239ca21356690fdcae407b744dcd24a3a686d753f45f1f"
+    },
+    {
+      "path": "rag-admin/src/test/java/com/enterprise/rag/admin/kb/DocumentIndexingServiceImplTest.java",
+      "sha256": "90d8dbfa576f0eeb5023ef60c1c0b72efd74b07e2867e4544f2b45a742d8dfdc"
+    },
+    {
+      "path": "rag-admin/src/test/java/com/enterprise/rag/admin/kb/DocumentReaderTest.java",
+      "sha256": "035539c1dd10b07ed8adcceb504fa52e3ccf84d86a2d3c8f37c74a8bbc71b533"
+    },
+    {
+      "path": "rag-admin/src/test/java/com/enterprise/rag/admin/kb/DocumentServiceDurableInputTest.java",
+      "sha256": "f06adafcb139cd4f86549f005baecafe93ebc44e9c983b576d9e609f5b9f0d70"
+    },
+    {
+      "path": "rag-frontend/src/api/documentReader.ts",
+      "sha256": "e3feefe64a8ea56a5a276f2292b631d2e7cfbf696357e242c50a78d818f78c1d"
+    },
+    {
+      "path": "rag-frontend/src/components/chat/AnswerSources.vue",
+      "sha256": "7b3f3c9757f75a5f43d0b3672552fa73396c965573056be4459b06b2048d232e"
+    },
+    {
+      "path": "rag-frontend/src/components/chat/ChatPanel.vue",
+      "sha256": "6626bd28152243ec5683adc5a0647bf01f11e24691fd2718ce13048bff384a8b"
+    },
+    {
+      "path": "rag-frontend/src/components/chat/ExecutionTracePanel.vue",
+      "sha256": "a159ff8b4c8198763c12d1b45e37b0e9f9fa2454f27204a08d3fb2f8cb5a31e5"
+    },
+    {
+      "path": "rag-frontend/src/components/document/DocList.vue",
+      "sha256": "74bc224d1c6ec53fc0d318653abaaa6f70a9ef949c293b4fbbc067fe37a978dc"
+    },
+    {
+      "path": "rag-frontend/src/components/document/DocumentReaderDrawer.vue",
+      "sha256": "ed201038f78a3b134ed00326391201fe3c1e64be277a0f8095b5b220b0bcc3af"
+    },
+    {
+      "path": "rag-frontend/src/layouts/AppShell.vue",
+      "sha256": "2c2392540ce518a1566bec812cb43b937ea26f7eccdee7e1e27d733185b3a158"
+    },
+    {
+      "path": "rag-frontend/src/stores/documentReader.ts",
+      "sha256": "06cb711f62f8065ef8e4bd2ad4293ffa20189c2354524dca96b05996397eb6ec"
+    },
+    {
+      "path": "rag-frontend/src/types/documentReader.ts",
+      "sha256": "93d5cf6fa30dc1d9c501191a355668d1c2a4e7f17a799434fa7c3b566deb84ab"
+    },
+    {
+      "path": "rag-frontend/src/utils/documentReader.ts",
+      "sha256": "6a923b6bfa201f0ee9f8774778f254debd09ee61b23ffbeb7f38463e86680bd2"
+    },
+    {
+      "path": "rag-frontend/src/utils/qaPresentation.ts",
+      "sha256": "c532297e16c60445da62b93b5d569522b056fc5000363dc0f40a4445032e247b"
+    },
+    {
+      "path": "rag-frontend/tests/document-reader.test.mjs",
+      "sha256": "94891afed2e2cc07c046af20f1c8d1001b6c9324ca2d22f8b179145c95a7e905"
+    },
+    {
+      "path": "rag-frontend/tests/reader-preview.mjs",
+      "sha256": "d210d6cf665a0c31935a10f317befeb38a5eede6a0cef8ab0585bb9c28d169bc"
+    }
+  ],
+  "hashMode": "working-tree bytes before Git line-ending normalization"
+}

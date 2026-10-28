@@ -48,6 +48,7 @@
               <AnswerSources
                 v-if="!msg.loading && !msg.error && (msg.responseMode !== 'stream' || msg.streamStatus === 'ANSWER')"
                 :citations="msg.citations"
+                :kb-id="msg.kbId"
                 :hint="msg.sourceHint"
                 :reset-key="messages.length"
               />
@@ -64,7 +65,7 @@
 
     </div>
 
-    <ExecutionTracePanel v-if="messages.length" id="qa-execution-trace" v-show="view === 'trace'" class="trace-viewport" role="tabpanel" aria-labelledby="qa-trace-tab" :trace="traceMessage?.executionTrace" :question="traceMessage ? questionFor(traceMessage) : ''" :answer="traceMessage?.content" :citations="traceMessage?.citations" :pending="traceMessage?.loading" :invalid="traceMessage?.traceInvalid" :released="traceMessage?.traceReleased" :historical="isHistoryDetail" :business-state="traceMessage?.businessState" :transport="traceMessage?.streamStatus" :answer-available="traceAnswerAvailable" :active="view === 'trace'" />
+    <ExecutionTracePanel v-if="messages.length" id="qa-execution-trace" v-show="view === 'trace'" class="trace-viewport" role="tabpanel" aria-labelledby="qa-trace-tab" :trace="traceMessage?.executionTrace" :question="traceMessage ? questionFor(traceMessage) : ''" :answer="traceMessage?.content" :citations="traceMessage?.citations" :kb-id="traceMessage?.kbId" :pending="traceMessage?.loading" :invalid="traceMessage?.traceInvalid" :released="traceMessage?.traceReleased" :historical="isHistoryDetail" :business-state="traceMessage?.businessState" :transport="traceMessage?.streamStatus" :answer-available="traceAnswerAvailable" :active="view === 'trace'" />
 
     <div class="input-wrapper">
       <button v-if="showScrollBottom && messages.length" class="scroll-bottom" aria-label="回到底部" @click="scrollToBottom(true)"><ArrowDown :size="18" /></button>
@@ -642,6 +643,7 @@ async function sendMessage(text: string) {
 
   const aiMsg: Message = reactive({
     id: `msg_${Date.now()}_ai`,
+    kbId: effectiveKbId,
     role: 'assistant',
     content: '',
     loading: true,

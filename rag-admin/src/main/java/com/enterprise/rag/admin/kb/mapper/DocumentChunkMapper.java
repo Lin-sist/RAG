@@ -16,6 +16,10 @@ import java.util.List;
 @Mapper
 public interface DocumentChunkMapper extends BaseMapper<DocumentChunk> {
 
+    @Select("SELECT * FROM document_chunk WHERE tenant_id=#{tenantId} AND document_id=#{documentId} AND deleted=0 AND chunk_index > #{afterIndex} ORDER BY chunk_index, id LIMIT #{limit}")
+    List<DocumentChunk> readerPage(@Param("tenantId") long tenantId, @Param("documentId") long documentId,
+            @Param("afterIndex") int afterIndex, @Param("limit") int limit);
+
     @Select("""
             SELECT *
               FROM document_chunk

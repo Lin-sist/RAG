@@ -32,7 +32,7 @@
           <div class="trace-detail-tabs" role="tablist" aria-label="操作详情页签"><button v-for="tab in detailTabs" :key="tab" type="button" role="tab" :aria-selected="detailTab === tab" @click="detailTab = tab" @keydown="detailTabKey($event, tab)">{{ tab }}</button></div>
           <section role="tabpanel" :aria-label="detailTab">
             <template v-if="detailTab === '回答'"><p v-if="!answerAvailable" class="trace-note">{{ pending ? '仅展示本次已收到文本，尚未确认完整回答。' : '本次没有已确认的完整回答。' }}</p><AnswerContent v-if="answer" :content="answer" /><p v-else class="trace-note">本次未提供回答文本。</p></template>
-            <template v-else-if="detailTab === '来源'"><AnswerSources v-if="answerAvailable" :citations="citations" hint="本次未返回可展示来源" :reset-key="trace.runId" /><p v-else class="trace-note">来源将在本次有效完整回答后提供。</p></template>
+            <template v-else-if="detailTab === '来源'"><AnswerSources v-if="answerAvailable" :citations="citations" :kb-id="kbId" hint="本次未返回可展示来源" :reset-key="trace.runId" /><p v-else class="trace-note">来源将在本次有效完整回答后提供。</p></template>
             <dl v-else class="trace-facts"><template v-for="fact in detailFacts" :key="fact[0]"><dt>{{ fact[0] }}</dt><dd>{{ fact[1] }}</dd></template></dl>
           </section>
           <details class="trace-technical"><summary>技术信息</summary><p>执行标识：{{ trace.runId }}</p><p>操作标识：{{ selected.stageId }}</p><p v-if="selected.type !== 'other'">阶段：{{ selected.stage }}</p><p v-if="trace.traceId">Trace ID：{{ trace.traceId }}</p></details>
@@ -49,7 +49,7 @@ import AnswerSources from './AnswerSources.vue'
 import type { Citation } from '@/types/qa'
 import { clampTraceRange, formatTraceTime, intersectTrace, traceOperations, type ExecutionTrace, type TraceOperation, type TraceType } from '@/utils/executionTrace'
 
-const props = withDefaults(defineProps<{ trace?: ExecutionTrace; question?: string; answer?: string; citations?: Citation[]; pending?: boolean; historical?: boolean; invalid?: boolean; released?: boolean; businessState?: string; transport?: string; answerAvailable?: boolean; active?: boolean }>(), { question: '', answer: '', citations: () => [], active: true })
+const props = withDefaults(defineProps<{ kbId?: number | null; trace?: ExecutionTrace; question?: string; answer?: string; citations?: Citation[]; pending?: boolean; historical?: boolean; invalid?: boolean; released?: boolean; businessState?: string; transport?: string; answerAvailable?: boolean; active?: boolean }>(), { question: '', answer: '', citations: () => [], active: true })
 const root = ref<HTMLElement>(), plot = ref<HTMLElement>(), inspector = ref<HTMLElement>(), detailTitle = ref<HTMLElement>()
 const selectedId = ref(''), detailTab = ref('概览'), typeFilter = ref('all'), phaseFilter = ref('all'), announcement = ref('')
 const range = ref<[number, number] | null>(null), frozenDomain = ref<number | null>(null), width = ref(1000)

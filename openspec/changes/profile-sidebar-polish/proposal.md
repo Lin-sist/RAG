@@ -1,6 +1,6 @@
 # 头像与侧栏交互精简
 
-状态：`APPROVED · REVIEW_READY`。Type C；2026-10-28 用户明确 MCP 已验收并要求继续当前实现。本地实现与验证见[实施记录](implementation-review.md)，本 change 尚待用户验收。
+状态：`USER_ACCEPTED · ARCHIVE_PENDING`。Type C；2026-10-28 用户明确头像与侧栏可以验收，见[接受记录](acceptance.md)。本地实现与验证见[实施记录](implementation-review.md)，原真实环境缺口保留。
 
 ## 为什么改
 

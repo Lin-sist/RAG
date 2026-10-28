@@ -5,7 +5,7 @@
     <el-skeleton v-if="loading" :rows="4" animated />
     <div v-else-if="filtered.length" class="table-scroll" tabindex="0" role="region" aria-label="文档表格，可横向滚动">
       <table><thead><tr><th>文档</th><th>状态</th><th>分块</th><th>上传时间</th><th>操作</th></tr></thead><tbody>
-        <tr v-for="doc in filtered" :key="doc.id"><td class="doc-title"><strong :title="doc.title">{{ doc.title }}</strong><small>{{ doc.fileType }}</small></td><td><span :class="['doc-state', doc.status.toLowerCase()]">{{ statusLabel(doc.status) }}</span></td><td>{{ doc.status === 'COMPLETED' ? doc.chunkCount : '—' }}</td><td class="doc-date">{{ formatDate(doc.createdAt) }}</td><td><el-button type="danger" link :loading="deleting.has(doc.id)" :aria-label="'删除文档 ' + doc.title" @click="handleDelete(doc)"><Trash2 :size="15" /></el-button></td></tr>
+        <tr v-for="doc in filtered" :key="doc.id"><td class="doc-title"><button class="doc-open" type="button" :title="doc.title" :aria-label="`阅读文档 ${doc.title}`" @click="reader.open({ kbId, documentId: doc.id }, $event)">{{ doc.title }}</button><small>{{ doc.fileType }}</small></td><td><span :class="['doc-state', doc.status.toLowerCase()]">{{ statusLabel(doc.status) }}</span></td><td>{{ doc.status === 'COMPLETED' ? doc.chunkCount : '—' }}</td><td class="doc-date">{{ formatDate(doc.createdAt) }}</td><td><el-button type="danger" link :loading="deleting.has(doc.id)" :aria-label="'删除文档 ' + doc.title" @click="handleDelete(doc)"><Trash2 :size="15" /></el-button></td></tr>
       </tbody></table>
     </div>
     <div v-else class="empty-state"><FileText :size="30" /><p>{{ query.trim() ? '没有匹配的已加载文档' : '暂无文档，点击上传开始使用' }}</p><el-button v-if="query.trim()" @click="query = ''">清除文档筛选</el-button></div>
@@ -20,8 +20,10 @@ import { formatDate } from '@/utils/format'
 import { normalizeError } from '@/api/errors'
 import { deleteDocument } from '@/api/knowledgeBase'
 import type { DocumentInfo } from '@/types/document'
+import { useDocumentReaderStore } from '@/stores/documentReader'
 const props = defineProps<{ kbId: number; documents: DocumentInfo[]; loading: boolean }>()
 const emit = defineEmits<{ refresh: []; deleted: [] }>()
+const reader = useDocumentReaderStore()
 const query = ref(''), deleteError = ref(''), deleting = reactive(new Set<number>())
 let disposed = false
 onUnmounted(() => { disposed = true })
@@ -57,7 +59,8 @@ table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12p
 th { color: var(--rag-text-secondary); font-weight: 500; background: var(--rag-bg-hover); padding: 12px 8px; white-space: nowrap; }
 td { padding: 16px 8px; border-bottom: 1px solid var(--rag-border); color: var(--rag-text-primary); }
 .doc-title { min-width: 140px; max-width: 240px; overflow-wrap: anywhere; }
-.doc-title strong { font-weight: 500; line-height: 1.6; font-size: 13px; }
+.doc-title .doc-open { font-weight: 500; line-height: 1.6; font-size: 13px; background: transparent; border: 0; padding: 0; text-align: left; color: var(--rag-text-primary); cursor: pointer; min-height: 40px; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 3px; }
+.doc-open:focus-visible { outline: 2px solid var(--rag-primary); outline-offset: 3px; }
 .doc-title small { display: block; color: var(--rag-text-secondary); margin-top: 5px; }
 .doc-date { white-space: nowrap; color: var(--rag-text-secondary); }
 .doc-state { display: inline-block; padding: 3px 7px; border-radius: 5px; background: var(--rag-bg-hover); white-space: nowrap; color: var(--rag-text-secondary); }

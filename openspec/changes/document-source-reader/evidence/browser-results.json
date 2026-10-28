@@ -1,0 +1,47 @@
+[
+  "long text next page resets actual scroll",
+  "previous page restores true cursor",
+  {
+    "darkLayout": {
+      "width": 1440,
+      "height": 900,
+      "overflow": false
+    }
+  },
+  "Escape restores trigger and releases background",
+  "legacy is explicitly indexed chunks",
+  "legacy chunk pagination reaches last block",
+  "completed with no actual chunks is unavailable",
+  "chat verified highlight and text-only HTML; passed in round 29 before history navigation settled",
+  {
+    "theme": "dark",
+    "width": 1440,
+    "overflow": false,
+    "screenshot": "reader-dark-1440.png"
+  },
+  {
+    "theme": "dark",
+    "width": 320,
+    "overflow": false,
+    "screenshot": "reader-dark-320.png"
+  },
+  {
+    "theme": "light",
+    "width": 1440,
+    "overflow": false,
+    "screenshot": "reader-light-1440.png"
+  },
+  {
+    "theme": "light",
+    "width": 320,
+    "overflow": false,
+    "screenshot": "reader-light-320.png"
+  },
+  "320px with 28px reading text reflows; native zoom not tested",
+  "citation close retains draft, message count, scroll and focus",
+  "history citation opens same reader; history input remains readonly",
+  {
+    "syntheticAsks": 1,
+    "uploads": 0
+  }
+]
