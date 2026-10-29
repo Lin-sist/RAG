@@ -73,7 +73,7 @@ class DocumentTextBackfillTest {
         while(cursor!=null) {var page=reader.text(who,10,9,version,cursor); combined.append(page.text());cursor=page.nextCursor();}
         assertEquals(BODY,combined.toString()); var focus=reader.focus(who,10,9,"hit");
         assertEquals("EXACT",focus.location()); assertTrue(focus.cursor()>0); assertEquals("命中😀内容",BODY.substring(focus.start(),focus.end()));
-        assertEquals("ALREADY_PRESENT",service.capability(who,10,9).reason());
+        assertEquals("MARKDOWN_SOURCE_REQUIRED",service.capability(who,10,9).reason());
         var pages=sql.queryForList("SELECT * FROM document_text_page");
         assertEquals("ALREADY_PRESENT",service.fill(who,10,9,3,file(BODY)).outcome());
         assertEquals(pages,sql.queryForList("SELECT * FROM document_text_page")); assertEquals(1,snapshots());
@@ -129,7 +129,7 @@ class DocumentTextBackfillTest {
         var file=new MockMultipartFile("file","body.md",null,new byte[DocumentTextBackfillService.MAX_FILE_BYTES]);
         assertEquals("FILLED",service.fill(who,10,9,3,file).outcome());
         assertEquals(16383,reader.text(who,10,9,reader.info(who,10,9).version(),0).end());
-        assertEquals("ALREADY_PRESENT",service.capability(who,10,9).reason());
+        assertEquals("MARKDOWN_SOURCE_REQUIRED",service.capability(who,10,9).reason());
     }
     @Test void parseFailureReleasesPermitAndDoesNotExposeParserDetails() {
         doThrow(new DocumentParseException("private path and content")).when(parser).parse(any());
@@ -233,7 +233,8 @@ class DocumentTextBackfillTest {
             String parsed=factory.getParser(entry.getKey()).orElseThrow().parse(new ByteArrayInputStream(entry.getValue()));
             sql.update("UPDATE document SET file_type=?,content_hash=?",entry.getKey(),DocumentTextSnapshotService.sha256(parsed));
             assertEquals("FILLED",real.fill(who,10,9,3,new MockMultipartFile("file","synthetic."+entry.getKey(),null,entry.getValue())).outcome());
-            assertEquals(parsed,sql.queryForObject("SELECT content FROM document_text_snapshot",String.class));
+            String expected = MarkdownReadingSource.supports(entry.getKey()) ? MarkdownReadingSource.fromBytes(entry.getValue()) : parsed;
+            assertEquals(expected,sql.queryForObject("SELECT content FROM document_text_snapshot",String.class));
         }
     }
     @Test void productionAdviceHandlesAuthValidationAndSuccessWithoutDoubleWrapping() throws Exception {

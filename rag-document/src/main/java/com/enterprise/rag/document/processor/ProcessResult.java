@@ -18,7 +18,14 @@ public record ProcessResult(
         String contentHash,
         String rawContent,
         List<DocumentChunk> chunks,
-        boolean isNew) {
+        boolean isNew,
+        String readingMarkdown) {
+    public ProcessResult(String documentId, String contentHash, String rawContent, List<DocumentChunk> chunks, boolean isNew) {
+        this(documentId, contentHash, rawContent, chunks, isNew, null);
+    }
+    public ProcessResult withReadingMarkdown(String source) {
+        return new ProcessResult(documentId, contentHash, rawContent, chunks, isNew, source);
+    }
     public ProcessResult {
         if (documentId == null || documentId.isBlank()) {
             throw new IllegalArgumentException("Document ID cannot be null or blank");

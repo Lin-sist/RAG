@@ -56,3 +56,7 @@
 ## 12. 图片接口与生产响应包装
 
 - **陷阱与对策**：头像保存后的 Blob 预览能掩盖 GET 失败；返回 byte[] 的图片端点须使用既有 RawResponse，HTTP 回归须加载生产 ApiResponseAdvice 并验证重新下载的 PNG 可解码，否则漏测全局包装引起的 500。
+
+## 13. Markdown 检索文本不等于阅读源码
+
+- **陷阱与对策**：ProcessResult.rawContent 是 MarkdownParser 已去格式、合并段落的检索文本，不能靠前端 Markdown 渲染还原表格。阅读须使用 readingMarkdown/format=2；索引指纹 contentHash 与阅读版本 textSha256 必须分开，旧快照恢复格式只能在原解析指纹核验后进行。

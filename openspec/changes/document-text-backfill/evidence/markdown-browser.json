@@ -1,0 +1,239 @@
+{
+  "fixture": "closed synthetic HTTP; no real provider",
+  "knowledgeBase": {
+    "headings": [
+      "文档阅读指南",
+      "从上传到重新阅读",
+      "能力对照",
+      "核对引用",
+      "代码与普通文本"
+    ],
+    "tables": 1,
+    "code": "public String readDocument(long documentId) {\n    return reader.read(documentId);\n}\n",
+    "images": 0,
+    "injected": false,
+    "page": "第 1 页 / 共 1 页",
+    "top": 0
+  },
+  "sourceToggle": true,
+  "citation": {
+    "hit": "实际命中的内容：先核对来源，再判断回答。😀",
+    "article": true
+  },
+  "narrow": {
+    "width": 320,
+    "drawer": 320,
+    "pageOverflow": false,
+    "bodyOverflow": false,
+    "tableOverflow": true
+  },
+  "fallback": {
+    "notice": "此引用位置暂不可用，已从文档开头打开。你仍可继续阅读全文。",
+    "hitCount": 0,
+    "heading": "文档阅读指南"
+  },
+  "calls": [
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901"
+    },
+    {
+      "method": "GET",
+      "path": "/api/history"
+    },
+    {
+      "method": "GET",
+      "path": "/api/session/context"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/statistics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/1/reader"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/1/reader/text"
+    },
+    {
+      "method": "GET",
+      "path": "/api/history/901"
+    },
+    {
+      "method": "GET",
+      "path": "/api/history"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases"
+    },
+    {
+      "method": "GET",
+      "path": "/api/session/context"
+    },
+    {
+      "method": "GET",
+      "path": "/api/history/901/feedback"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/1/reader"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/1/reader/focus"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/1/reader/text"
+    },
+    {
+      "method": "GET",
+      "path": "/api/history/903"
+    },
+    {
+      "method": "GET",
+      "path": "/api/history"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases"
+    },
+    {
+      "method": "GET",
+      "path": "/api/session/context"
+    },
+    {
+      "method": "GET",
+      "path": "/api/history/903/feedback"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/1/reader"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/1/reader/focus"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/1/reader"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/1/reader/text"
+    },
+    {
+      "method": "GET",
+      "path": "/__reader/calls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901"
+    },
+    {
+      "method": "GET",
+      "path": "/api/history"
+    },
+    {
+      "method": "GET",
+      "path": "/api/session/context"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/statistics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/5/reader"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/5/reader/text"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/5/reader/backfill"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/5/reader"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/5/reader/text"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/5/reader/backfill"
+    },
+    {
+      "method": "POST",
+      "path": "/api/knowledge-bases/901/documents/5/reader/backfill"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/5/reader"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/5/reader/text"
+    },
+    {
+      "method": "GET",
+      "path": "/api/history/901"
+    },
+    {
+      "method": "GET",
+      "path": "/api/history"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases"
+    },
+    {
+      "method": "GET",
+      "path": "/api/session/context"
+    },
+    {
+      "method": "GET",
+      "path": "/api/history/901/feedback"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/1/reader"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/1/reader/focus"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/1/reader/text"
+    },
+    {
+      "method": "GET",
+      "path": "/__reader/calls"
+    }
+  ],
+  "recovery": {
+    "markdown": 1,
+    "recoveryVisible": false,
+    "title": "较长标题用于窄屏换行与完整阅读的合成说明文档.md"
+  },
+  "anchor": {
+    "url": "http://127.0.0.1:5191/kb/901",
+    "readerVisible": true,
+    "focused": "reader-heading-核对引用"
+  }
+}

@@ -83,12 +83,15 @@ public class DocumentProcessorImpl implements DocumentProcessor {
 
         // 4. 计算内容哈希
         String contentHash = computeHash(rawContent);
+        String readingMarkdown = com.enterprise.rag.document.parser.MarkdownReadingSource.supports(input.fileType())
+                && content.length <= 8 * 1024 * 1024
+                ? com.enterprise.rag.document.parser.MarkdownReadingSource.fromBytes(content) : null;
         String dedupKey = buildDedupKey(input.metadata(), contentHash);
 
         // 5. 幂等性检查
         if (processedHashes.containsKey(dedupKey)) {
             String existingDocId = processedHashes.get(dedupKey);
-            return ProcessResult.duplicate(existingDocId, contentHash, rawContent);
+            return ProcessResult.duplicate(existingDocId, contentHash, rawContent).withReadingMarkdown(readingMarkdown);
         }
 
         // 6. 分块
@@ -98,7 +101,7 @@ public class DocumentProcessorImpl implements DocumentProcessor {
         String documentId = UUID.randomUUID().toString();
         processedHashes.put(dedupKey, documentId);
 
-        return ProcessResult.newDocument(documentId, contentHash, rawContent, chunks);
+        return ProcessResult.newDocument(documentId, contentHash, rawContent, chunks).withReadingMarkdown(readingMarkdown);
     }
 
     @Override

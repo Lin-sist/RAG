@@ -1,6 +1,8 @@
 # 缺失正文补齐与完整文本阅读
 
-状态：`REVIEW_READY · USER_ACCEPTANCE_PENDING`。Type C；2026-10-29 用户确认按完整文本留存、双入口阅读的想法执行，授权检查补充规划并实现。实现及本地验证见[实施记录](implementation-review.md)，沿用 commit 权限；真实环境与用户试用仍待验。
+状态：`REVIEW_READY · USER_ACCEPTANCE_PENDING`。Type C；2026-10-29 用户反馈 Markdown 排版丢失及引用不能打开，要求先优化阅读体验。沿用当前活动变更和 commit 授权，不把反馈当作整体验收；D6 已实现，本轮证据见[Markdown 阅读验证](markdown-reading-review.md)，此前证据见[实施记录](implementation-review.md)。
+
+本轮增加安全 Markdown（含表格）阅读、源码切换及阅读排版，保持原检索纯文本和索引指纹不变。新上传保留阅读源码，已存纯文本的 Markdown 可以核验文件后恢复排版；引用定位失败时重新核验同一文档，仍可读则从头打开。具体边界及取舍见[设计 D6](design.md#d6-markdown-阅读排版与失效引用恢复)。
 
 ## 用户确认后的范围补充
 

@@ -138,3 +138,10 @@
 - **验证与门禁**：全仓 Maven 138 suites / 746 tests，0 失败/错误、22 跳过；前端 178/178（阅读器 15/15）、含 vue-tsc build、SensitiveLogs（463 Java）与 DocAndScope PASS。合成文件真实解析/隔离事务和封闭浏览器分开验证，证据与失败修正见[实施记录](../openspec/changes/document-text-backfill/implementation-review.md)。
 - **踩坑与边界**：补齐请求禁止认证自动重放，未知结果先 GET；限流按本功能与 tenant/user 单独计数。原型仍受 10 MiB 文件/8 MiB 正文和解析器执行边界限制；真实 MySQL、运行服务、用户文件和设备未验，真实 provider 调用 0。
 - **状态与提交**：REVIEW_READY · USER_ACCEPTANCE_PENDING；沿用 commit 授权，同次提交本项文件及记录，未 push、部署或正式归档，活动指针保留本项等待试用。
+
+## 2026-10-29 · document-text-backfill（Type C：D6 Markdown 阅读与引用恢复）
+
+- **改动与大白话**：修改文档处理/快照/阅读器及来源卡片；原先 Markdown 为检索去掉格式，阅读时挤成一片，现在单独保留阅读源码，展示标题、列表、代码与表格，旧文档核验文件后可恢复排版，索引继续沿用（D6）。引用定位失败时重新确认同一文档可读，再从头打开。
+- **验证与门禁**：全仓 Maven 140 suites / 755 tests，0 失败/错误、22 跳过；前端 181/181（阅读器 18/18）、vue-tsc 正式 build、SensitiveLogs（465 Java）和 DocAndScope PASS。浏览器实际点击、320 CSS px 表格、格式恢复、源映射高亮与失败修正见[验证记录](../openspec/changes/document-text-backfill/markdown-reading-review.md)。
+- **踩坑与风险**：rawContent 不是 Markdown 源码，已记入 GOTCHAS；源码版本与索引指纹分开，读取竞争明确 409，页内锚点不触发主路由。未观察用户那次实际引用请求状态；真实 MySQL/服务重启/用户文件/设备未验，真实 provider 调用 0。
+- **状态与提交**：REVIEW_READY · USER_ACCEPTANCE_PENDING；沿用 commit 授权，同次提交本轮实现和记录；未 push、部署或接受/归档。旧文档需提供对应文件恢复格式，当前活动指针继续保留。

@@ -44,9 +44,32 @@ try {
     const m=mount();m.store.open({kbId:7,documentId:1});m.store.open({kbId:7,documentId:2});await flush();old.resolve(response(meta(1)));await flush();assert.equal(m.state.info.documentId,2)
     const page=deferred();globalThis.__reader.handle=()=>page.promise;const pending=m.state.nextPage();m.auth.sessionRevision++;page.resolve(response(text(3)));await pending;await flush();assert.equal(m.store.target,null);assert.equal(m.state.textPage,null);assert.deepEqual(m.state.previous,[]);m.app.unmount()
   })
-  await test('failed focus clears content and never substitutes a guessed document',async()=>{
-    globalThis.__reader.handle=async url=>{if(url.endsWith('/focus'))throw Error('deleted source');return response(meta(1))}
-    const m=mount();m.store.open({kbId:7,documentId:1,chunkId:'gone'});await flush();assert.equal(m.state.info,null);assert.ok(m.state.error);assert.equal(m.state.textPage,null);m.app.unmount()
+  await test('failed focus reauthorizes the same document and opens its beginning without guessed highlights',async()=>{
+    globalThis.__reader.calls=[];globalThis.__reader.handle=async(url,c)=>{if(url.endsWith('/focus'))throw Error('deleted source');return response(url.endsWith('/text')?text(c.params.cursor):meta(1))}
+    const m=mount();m.store.open({kbId:7,documentId:1,chunkId:'gone'});await flush();assert.equal(m.state.info.documentId,1);assert.equal(m.state.focus,null);assert.equal(m.state.textPage.start,0);assert.match(m.state.focusError,/引用位置暂不可用/)
+    assert.equal(globalThis.__reader.calls.filter(c=>c.url.endsWith('/reader')).length,2);m.app.unmount()
+  })
+  await test('focus denial or failed reauthorization still clears private content',async()=>{
+    const {ApiError}=await server.ssrLoadModule('/src/api/errors.ts')
+    globalThis.__reader.handle=async url=>{if(url.endsWith('/focus'))throw new ApiError('无权读取',403);return response(meta(1))}
+    const denied=mount();denied.store.open({kbId:7,documentId:1,chunkId:'gone'});await flush();assert.equal(denied.state.info,null);assert.equal(denied.state.textPage,null);denied.app.unmount()
+    let reads=0;globalThis.__reader.handle=async url=>{if(url.endsWith('/focus')||++reads>1)throw new ApiError('已删除',404);return response(meta(1))}
+    const gone=mount();gone.store.open({kbId:7,documentId:1,chunkId:'gone'});await flush();assert.equal(gone.state.info,null);assert.equal(gone.state.textPage,null);gone.app.unmount()
+  })
+  await test('Markdown has a reading view, honest oversized-block source fallback and a recoverable legacy format',async()=>{
+    globalThis.__reader.handle=async(url,c)=>response(url.endsWith('/text')?text(c.params.cursor):{...meta(1),textFormat:'MARKDOWN',markdownFallbackCursors:[3]})
+    const m=mount();m.store.open({kbId:7,documentId:1});await flush();assert.equal(m.state.showMarkdown,true);m.state.viewMode='source';assert.equal(m.state.showMarkdown,false);m.state.viewMode='reading';await m.state.nextPage();assert.equal(m.state.markdownPageFallback,true);assert.equal(m.state.showMarkdown,false);m.app.unmount()
+    globalThis.__reader.handle=async(url,c)=>response(url.endsWith('/text')?text(c.params.cursor):url.endsWith('/backfill')?{canBackfill:true,reason:'MARKDOWN_SOURCE_REQUIRED',expectedRevision:3,allowedTypes:['md'],maxFileBytes:10485760}:meta(1))
+    const old=mount();old.store.open({kbId:7,documentId:1});await flush();assert.equal(old.state.needsMarkdownSource,true);assert.equal(old.state.capability.reason,'MARKDOWN_SOURCE_REQUIRED');old.app.unmount()
+  })
+  await test('Markdown safely renders headings, tables and code, highlights only verified blocks, and never fetches images',async()=>{
+    const {renderReaderMarkdown}=await server.ssrLoadModule('/src/utils/readerMarkdown.ts')
+    const body='# 标题\n\n**重点** 和 _强调_。\n\n| 模块 | 状态 |\n| --- | --- |\n| Java | 完成 |\n\n```mermaid\nflowchart TD\nA-->B\n```\n\n<script>alert(1)</script>\n![图片](https://tracker.invalid/a.png)\n[x](javascript:alert(1))\n[安全](https://example.com)'
+    const page={version:'source-v1',start:0,end:body.length,text:body,totalChars:body.length,nextCursor:null}
+    const focus={location:'EXACT',version:'source-v1',start:body.indexOf('Java'),end:body.indexOf('Java')+4}
+    const html=renderReaderMarkdown(page,focus);assert.match(html,/<h1[^>]*>标题<\/h1>/);assert.match(html,/id="reader-heading-标题"/);assert.match(html,/<table>/);assert.match(html,/<strong>重点<\/strong>/);assert.match(html,/<tr data-reader-hit="true"/);assert.match(html,/flowchart TD/)
+    assert.doesNotMatch(html,/<script|<img|href="javascript:/);assert.match(html,/&lt;script&gt;/);assert.match(html,/rel="noopener noreferrer"/)
+    assert.doesNotMatch(renderReaderMarkdown(page,{...focus,version:'old'}),/data-reader-hit/)
   })
   await test('legacy focus starts at actual target block and route navigation clears private text',async()=>{
     globalThis.__reader.handle=async(url,c)=>response(url.endsWith('/focus')?{chunk:{chunkId:'hit',chunkIndex:22,content:'actual'},location:'CHUNK_ONLY',cursor:null}:url.endsWith('/chunks')?{chunks:[{chunkId:'hit',chunkIndex:22,content:'actual'}],nextAfterIndex:null}:meta(1,'INDEXED_CHUNKS'))

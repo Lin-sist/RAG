@@ -8,6 +8,7 @@ import com.enterprise.rag.admin.security.AuthorizationService;
 import com.enterprise.rag.admin.security.RequestIdentity;
 import com.enterprise.rag.common.exception.BusinessException;
 import com.enterprise.rag.document.parser.DocumentParserFactory;
+import com.enterprise.rag.document.parser.MarkdownReadingSource;
 import com.enterprise.rag.document.processor.DocumentInput;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -55,11 +56,14 @@ public class DocumentTextBackfillService {
         }
         String reason = unavailable(doc);
         if (reason == null) reason = snapshotState(who, doc);
+        var present = "ALREADY_PRESENT".equals(reason) ? snapshots.metadata(who.tenantId(), docId) : null;
+        if (present != null && MarkdownReadingSource.supports(type(doc))
+                && Integer.valueOf(1).equals(present.getFormatVersion())) reason = "MARKDOWN_SOURCE_REQUIRED";
         return capability(doc, reason == null ? "ELIGIBLE" : reason);
     }
 
     private Capability capability(Document doc, String reason) {
-        boolean allowed = "ELIGIBLE".equals(reason);
+        boolean allowed = "ELIGIBLE".equals(reason) || "MARKDOWN_SOURCE_REQUIRED".equals(reason);
         String type = type(doc);
         return new Capability(allowed, reason, allowed ? doc.getVersion() : null,
                 parsers.isSupported(type) ? List.of(type) : List.of(), MAX_FILE_BYTES, DocumentTextSnapshotService.MAX_BYTES);
@@ -88,31 +92,37 @@ public class DocumentTextBackfillService {
                     || text.getBytes(StandardCharsets.UTF_8).length > DocumentTextSnapshotService.MAX_BYTES) throw tooLarge();
             if (!DocumentTextSnapshotService.sha256(text).equals(original.getContentHash()))
                 throw failure("BACKFILL_TEXT_MISMATCH", "文件正文与原索引不一致，请选择当时使用的文件", HttpStatus.CONFLICT);
-            try { return transaction.execute(status -> publish(who, kbId, docId, revision, original.getContentHash(), text)); }
+            String source = MarkdownReadingSource.supports(type(original)) ? MarkdownReadingSource.fromBytes(bytes) : null;
+            // Custom/test parser implementations cannot accidentally publish a source unrelated to the indexed text.
+            if (source != null && !Objects.equals(MarkdownReadingSource.project(source).text(), text)) source = null;
+            final String reading = source == null ? text : source;
+            final int format = source == null ? 1 : 2;
+            if (reading.length() > DocumentTextSnapshotService.MAX_BYTES || reading.getBytes(StandardCharsets.UTF_8).length > DocumentTextSnapshotService.MAX_BYTES) throw tooLarge();
+            try { return transaction.execute(status -> publish(who, kbId, docId, revision, original.getContentHash(), reading, format)); }
             catch (BusinessException e) { throw e; }
             catch (RuntimeException e) { throw failure("BACKFILL_SAVE_FAILED", "正文未能确认保存，请先检查正文状态再重试", HttpStatus.INTERNAL_SERVER_ERROR); }
         } finally { parsing.release(); }
     }
 
-    private Result publish(RequestIdentity who, long kbId, long docId, int revision, String hash, String text) {
+    private Result publish(RequestIdentity who, long kbId, long docId, int revision, String hash, String text, int format) {
         Document doc = requireDocument(who, kbId, docId, true);
         authorization.requireKnowledgeBaseWriteAccess(kbId, who);
         requireEligibleIdentity(doc, revision);
         if (!Objects.equals(hash, doc.getContentHash())) throw conflict();
         String state = snapshotState(who, doc);
         if ("SNAPSHOT_CONFLICT".equals(state)) throw conflict();
-        if ("ALREADY_PRESENT".equals(state)) return new Result("ALREADY_PRESENT", docId, hash);
+        var existing = snapshots.metadata(who.tenantId(), docId);
+        if ("ALREADY_PRESENT".equals(state)) {
+            if (format != 2 || !Integer.valueOf(1).equals(existing.getFormatVersion())) return new Result("ALREADY_PRESENT", docId, existing.getTextSha256());
+            snapshots.deletePages(who.tenantId(), docId); snapshots.delete(who.tenantId(), docId);
+        }
         var snapshot = new DocumentTextSnapshot();
         snapshot.setTenantId(who.tenantId()); snapshot.setDocumentId(docId); snapshot.setContentHash(hash);
-        snapshot.setTextSha256(hash); snapshot.setTextLength(text.length()); snapshot.setFormatVersion(1); snapshot.setContent(text);
+        String version = DocumentTextSnapshotService.sha256(text);
+        snapshot.setTextSha256(version); snapshot.setTextLength(text.length()); snapshot.setFormatVersion(format); snapshot.setContent(text);
         snapshots.insert(snapshot);
-        for (int start = 0; start < text.length();) {
-            int end = Math.min(text.length(), start + DocumentReaderService.PAGE_CHARS);
-            if (end < text.length() && Character.isHighSurrogate(text.charAt(end - 1)) && Character.isLowSurrogate(text.charAt(end))) end--;
-            snapshots.insertPage(who.tenantId(), docId, new DocumentTextSnapshotMapper.Page(start, end, text.substring(start, end)));
-            start = end;
-        }
-        return new Result("FILLED", docId, hash);
+        for (var page : DocumentTextSnapshotService.pages(text, format)) snapshots.insertPage(who.tenantId(), docId, page);
+        return new Result("FILLED", docId, version);
     }
 
     /** Existing data must be complete and identical, including actual page content. Never repair it implicitly. */
@@ -120,19 +130,22 @@ public class DocumentTextBackfillService {
         var saved = snapshots.metadata(who.tenantId(), doc.getId());
         var pages = snapshots.backfillPages(who.tenantId(), doc.getId());
         if (saved == null) return pages.isEmpty() ? null : "SNAPSHOT_CONFLICT";
-        if (!Objects.equals(saved.getContentHash(), doc.getContentHash()) || !Objects.equals(saved.getTextSha256(), doc.getContentHash())
-                || !Integer.valueOf(1).equals(saved.getFormatVersion()) || saved.getTextLength() == null
+        int format = Integer.valueOf(2).equals(saved.getFormatVersion()) ? 2 : 1;
+        if (!Objects.equals(saved.getContentHash(), doc.getContentHash())
+                || (format == 1 && !Objects.equals(saved.getTextSha256(), doc.getContentHash()))
+                || (format == 2 && !MarkdownReadingSource.supports(type(doc)))
+                || (!Integer.valueOf(1).equals(saved.getFormatVersion()) && format != 2) || saved.getTextLength() == null
                 || saved.getTextLength() <= 0 || saved.getTextLength() > DocumentTextSnapshotService.MAX_BYTES) return "SNAPSHOT_CONFLICT";
         String text = snapshots.backfillContent(who.tenantId(), doc.getId());
         if (text == null || text.length() != saved.getTextLength() || text.getBytes(StandardCharsets.UTF_8).length > DocumentTextSnapshotService.MAX_BYTES
                 || !Objects.equals(DocumentTextSnapshotService.sha256(text), saved.getTextSha256())) return "SNAPSHOT_CONFLICT";
+        if (format == 2 && !Objects.equals(DocumentTextSnapshotService.sha256(MarkdownReadingSource.project(text).text()), doc.getContentHash())) return "SNAPSHOT_CONFLICT";
+        var expectedPages = DocumentTextSnapshotService.pages(text, format);
+        if (pages.size() != expectedPages.size()) return "SNAPSHOT_CONFLICT";
         int cursor = 0;
-        for (var page : pages) {
-            int end = Math.min(text.length(), cursor + DocumentReaderService.PAGE_CHARS);
-            if (end < text.length() && end > 0 && Character.isHighSurrogate(text.charAt(end - 1)) && Character.isLowSurrogate(text.charAt(end))) end--;
-            if (cursor >= text.length() || !Integer.valueOf(cursor).equals(page.startPos()) || !Integer.valueOf(end).equals(page.endPos())
-                    || !text.substring(cursor, end).equals(page.content())) return "SNAPSHOT_CONFLICT";
-            cursor = end;
+        for (int i = 0; i < pages.size(); i++) {
+            if (!expectedPages.get(i).equals(pages.get(i))) return "SNAPSHOT_CONFLICT";
+            cursor = pages.get(i).endPos();
         }
         return cursor == text.length() ? "ALREADY_PRESENT" : "SNAPSHOT_CONFLICT";
     }

@@ -16,8 +16,9 @@
         </summary>
         <p class="source-snippet">{{ citation.snippet || '此来源未返回片段' }}</p>
       </details>
-        <button v-if="canRead(citation)" type="button" class="source-reader" :aria-label="`查看文档 ${citationLabel(citation)}`" @click="openReader(citation, $event)">查看文档</button>
+        <div class="source-footer"><button v-if="canRead(citation)" type="button" class="source-reader" :aria-label="`查看文档 ${citationLabel(citation)}`" @click="openReader(citation, $event)"><FileText :size="14" aria-hidden="true" />阅读文档</button>
         <p v-else class="source-unavailable">此来源缺少文档定位信息</p>
+        </div>
       </div>
     </div>
     <p v-else class="source-empty">{{ hint || '本回答未返回可展示来源' }}</p>
@@ -42,7 +43,8 @@ const initiallyExpanded = usePreferencesStore().values.sources === 'expanded'
 .answer-sources { margin-top: 22px; }
 h3 { margin: 0 0 10px; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--rag-text-secondary); }
 .source-list { display: grid; gap: 8px; }
-.source-card { border: 1px solid var(--rag-border); border-radius: 12px; background: var(--rag-bg-surface); min-width: 0; padding: 0 14px 12px; }
+.source-entry { border: 1px solid var(--rag-border); border-radius: 12px; background: var(--rag-bg-surface); min-width: 0; overflow: hidden; }
+.source-card { min-width: 0; padding: 0 14px 12px; }
 summary { display: flex; align-items: center; gap: 9px; padding: 12px 0 8px; list-style: none; cursor: pointer; color: var(--rag-text-primary); }
 summary::-webkit-details-marker { display: none; }
 summary:focus-visible { outline: 2px solid var(--rag-primary); outline-offset: 3px; border-radius: 4px; }
@@ -59,7 +61,9 @@ details[open] .source-chevron { transform: rotate(180deg); }
 details[open] .source-preview { display: none; }
 .source-score { display: block; margin: 6px 0 0; font-size: 11px; color: var(--rag-text-secondary); }
 .source-empty { margin: 0; padding: 12px 14px; border: 1px dashed var(--rag-border); border-radius: 10px; color: var(--rag-text-secondary); font-size: 12px; line-height: 1.6; }
-.source-reader { margin-top: 10px; min-height: 40px; border: 1px solid var(--rag-border); border-radius: 7px; background: transparent; color: var(--rag-text-primary); padding: 8px 12px; cursor: pointer; }
+.source-footer { display: flex; justify-content: flex-end; padding: 0 14px 10px; }
+.source-reader { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; border: 1px solid var(--rag-border); border-radius: 7px; background: var(--rag-bg-hover); color: var(--rag-text-primary); padding: 6px 10px; cursor: pointer; font: inherit; font-size: .8125rem; }
+.source-reader:hover { color: var(--rag-primary); border-color: var(--rag-primary); }
 .source-reader:focus-visible { outline: 2px solid var(--rag-primary); outline-offset: 3px; }
 .source-unavailable { color: var(--rag-text-secondary); font-size: 12px; }
 @media (max-width: 480px) { .source-toggle { display: none; } }

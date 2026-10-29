@@ -627,7 +627,10 @@ public class DocumentIndexingServiceImpl implements DocumentIndexingService {
 
     private void captureText(long tenantId, String taskId, long kbId, long documentId, ProcessResult result) {
         if (textSnapshots == null) return; // Directly constructed legacy test fixtures have no Spring injection.
-        try { textSnapshots.capture(tenantId, taskId, kbId, documentId, result.contentHash(), result.rawContent()); }
+        try {
+            if (result.readingMarkdown() == null) textSnapshots.capture(tenantId, taskId, kbId, documentId, result.contentHash(), result.rawContent());
+            else textSnapshots.capture(tenantId, taskId, kbId, documentId, result.contentHash(), result.rawContent(), result.readingMarkdown());
+        }
         catch (RuntimeException failure) {
             log.warn("Document text snapshot unavailable: documentId={}, errorType={}", documentId, failure.getClass().getSimpleName());
         }

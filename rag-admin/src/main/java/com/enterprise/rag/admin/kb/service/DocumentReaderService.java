@@ -28,7 +28,8 @@ public class DocumentReaderService {
     private final DocumentChunkMapper chunks;
     private final DocumentTextSnapshotMapper snapshots;
     public record Info(long documentId, String title, String fileType, String status, String mode,
-            String version, Integer totalChars, int chunkCount, String reason, List<Integer> pageCursors) {}
+            String version, Integer totalChars, int chunkCount, String reason, List<Integer> pageCursors,
+            String textFormat, List<Integer> markdownFallbackCursors) {}
     public record TextPage(String version, int start, int end, String text, int totalChars, Integer nextCursor) {}
     public record Chunk(String chunkId, int chunkIndex, String content, String reason) {}
     public record ChunkPage(List<Chunk> chunks, Integer nextAfterIndex) {}
@@ -37,7 +38,7 @@ public class DocumentReaderService {
     public Info info(RequestIdentity who, long kbId, long docId) {
         Document doc = requireDocument(who, kbId, docId);
         if (!"COMPLETED".equals(doc.getStatus())) return new Info(docId, doc.getTitle(), doc.getFileType(), doc.getStatus(),
-                "UNAVAILABLE", null, null, 0, "DOCUMENT_NOT_READY", List.of());
+                "UNAVAILABLE", null, null, 0, "DOCUMENT_NOT_READY", List.of(), "PLAIN_TEXT", List.of());
         var snapshot = snapshot(who, doc);
         List<Integer> cursors;
         int count;
@@ -49,10 +50,15 @@ public class DocumentReaderService {
             var catalog = chunkPageCatalog(who.tenantId(), docId);
             cursors = catalog.cursors(); count = catalog.chunkCount();
         }
+        boolean markdown = snapshot != null && Integer.valueOf(2).equals(snapshot.getFormatVersion());
+        var fallbacks = markdown ? com.enterprise.rag.document.parser.MarkdownReadingSource.pages(
+                requireSnapshotContent(who.tenantId(), docId, snapshot.getTextSha256()), PAGE_CHARS).stream()
+                .filter(p -> !p.renderable()).map(com.enterprise.rag.document.parser.MarkdownReadingSource.Page::start).toList() : List.<Integer>of();
         return new Info(docId, doc.getTitle(), doc.getFileType(), doc.getStatus(),
                 snapshot != null ? "PARSED_TEXT" : count > 0 ? "INDEXED_CHUNKS" : "UNAVAILABLE",
                 snapshot == null ? null : snapshot.getTextSha256(), snapshot == null ? null : snapshot.getTextLength(), count,
-                snapshot != null ? null : count > 0 ? "FULL_TEXT_UNAVAILABLE" : "CONTENT_UNAVAILABLE", List.copyOf(cursors));
+                snapshot != null ? null : count > 0 ? "FULL_TEXT_UNAVAILABLE" : "CONTENT_UNAVAILABLE", List.copyOf(cursors),
+                markdown ? "MARKDOWN" : "PLAIN_TEXT", fallbacks);
     }
 
     private record ChunkCatalog(List<Integer> cursors, int chunkCount) {}
@@ -122,8 +128,15 @@ public class DocumentReaderService {
         var chunk = bounded(row);
         var snapshot = snapshot(who, doc);
         if (snapshot == null || chunk.content() == null) return new Focus(chunk, "CHUNK_ONLY", null, null, null, null);
-        var text = snapshots.content(who.tenantId(), docId, snapshot.getTextSha256());
-        var range = DocumentTextLocator.locate(text, chunk.content(), row.getStartPos(), row.getEndPos());
+        var text = requireSnapshotContent(who.tenantId(), docId, snapshot.getTextSha256());
+        DocumentTextLocator.Range range;
+        if (Integer.valueOf(2).equals(snapshot.getFormatVersion())) {
+            var projected = com.enterprise.rag.document.parser.MarkdownReadingSource.project(text);
+            var plainRange = Objects.equals(DocumentTextSnapshotService.sha256(projected.text()), doc.getContentHash())
+                    ? DocumentTextLocator.locate(projected.text(), chunk.content(), row.getStartPos(), row.getEndPos()) : null;
+            var sourceRange = plainRange == null ? null : projected.range(plainRange.start(), plainRange.end());
+            range = sourceRange == null ? null : new DocumentTextLocator.Range(sourceRange.start(), sourceRange.end());
+        } else range = DocumentTextLocator.locate(text, chunk.content(), row.getStartPos(), row.getEndPos());
         if (range == null) return new Focus(chunk, "CHUNK_ONLY", null, null, null, snapshot.getTextSha256());
         Integer cursor = snapshots.pageStart(who.tenantId(), docId, range.start());
         return cursor == null ? new Focus(chunk, "CHUNK_ONLY", null, null, null, snapshot.getTextSha256())
@@ -143,7 +156,12 @@ public class DocumentReaderService {
     private DocumentTextSnapshot snapshot(RequestIdentity who, Document doc) {
         var value = snapshots.metadata(who.tenantId(), doc.getId());
         return value != null && Objects.equals(value.getContentHash(), doc.getContentHash())
-                && Integer.valueOf(1).equals(value.getFormatVersion()) ? value : null;
+                && (Integer.valueOf(1).equals(value.getFormatVersion()) || Integer.valueOf(2).equals(value.getFormatVersion())) ? value : null;
+    }
+    private String requireSnapshotContent(long tenantId, long docId, String version) {
+        String text = snapshots.content(tenantId, docId, version);
+        if (text == null) throw failure("READER_VERSION_CHANGED", "正文版本已变化，请重新打开文档", HttpStatus.CONFLICT);
+        return text;
     }
     private Document requireReady(RequestIdentity who, long kbId, long docId) {
         var doc = requireDocument(who, kbId, docId);
