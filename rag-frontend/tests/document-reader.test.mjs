@@ -63,6 +63,24 @@ try {
     const s=app._instance.setupState;assert.equal(s.canRead({documentId:9,chunkId:'hit'}),true);assert.equal(s.canRead({documentTitle:'guess.md'}),false)
     s.openReader({documentId:9,chunkId:'hit'});assert.deepEqual(useDocumentReaderStore(pinia).target,{kbId:7,documentId:9,chunkId:'hit'});app.unmount()
   })
+  await test('citation on page three shows true total and can navigate to its real previous page',async()=>{
+    globalThis.__reader.calls=[];globalThis.__reader.handle=async(url,c)=>response(url.endsWith('/focus')?{chunk:{chunkId:'hit',chunkIndex:46,content:'actual'},location:'CHUNK_ONLY',cursor:null}:url.endsWith('/chunks')?{chunks:[{chunkId:'hit',chunkIndex:46,content:'actual'}],nextAfterIndex:c.params.afterIndex===59?null:c.params.afterIndex+20}:{...meta(1,'INDEXED_CHUNKS'),chunkCount:79,pageCursors:[-1,19,39,59]})
+    const m=mount();m.store.open({kbId:7,documentId:1,chunkId:'hit'});await flush();assert.equal(m.state.currentPage,3);assert.equal(m.state.pageCursors.length,4);assert.equal(m.state.position,39);assert.equal(m.state.canPrevious,true)
+    await m.state.previousPage();assert.equal(m.state.currentPage,2);assert.equal(m.state.position,19);await m.state.jumpToFocus();assert.equal(m.state.currentPage,3);m.app.unmount()
+  })
+  await test('text page catalog uses stored cursor boundaries and fails closed on a changed next cursor',async()=>{
+    globalThis.__reader.handle=async(url,c)=>response(url.endsWith('/text')?text(c.params.cursor):{...meta(1),pageCursors:[0,3]})
+    const m=mount();m.store.open({kbId:7,documentId:1});await flush();assert.equal(m.state.currentPage,1);await m.state.nextPage();assert.equal(m.state.currentPage,2);assert.equal(m.state.canPrevious,true);m.app.unmount()
+    globalThis.__reader.handle=async url=>response(url.endsWith('/text')?{...text(),nextCursor:5}:{...meta(1),pageCursors:[0,3]})
+    const stale=mount();stale.store.open({kbId:7,documentId:1});await flush();assert.match(stale.state.error,/分页已变化/);assert.equal(stale.state.textPage,null);stale.app.unmount()
+  })
+  await test('missing and malformed catalogs never invent a total from chunkCount',async()=>{
+    const {readerPageCursors,readerFocusCursor}=await server.ssrLoadModule('/src/utils/documentReader.ts')
+    assert.equal(readerPageCursors(meta(1)),null);assert.equal(readerPageCursors({...meta(1),pageCursors:[0,0]}),null)
+    assert.deepEqual(readerPageCursors({...meta(1,'INDEXED_CHUNKS'),pageCursors:[-1,57,117]}),[-1,57,117])
+    assert.equal(readerFocusCursor({...meta(1,'INDEXED_CHUNKS'),pageCursors:[-1,57,117]},{chunk:{chunkIndex:57}}),-1)
+    assert.equal(readerFocusCursor({...meta(1,'INDEXED_CHUNKS'),pageCursors:[-1,57,117]},{chunk:{chunkIndex:58}}),57)
+  })
   await test('early focus release preserves the trigger until the drawer model actually closes',()=>{
     let focused=0;const trigger=new HTMLElement();trigger.isConnected=true;trigger.focus=()=>{focused++;document.activeElement=trigger};document.activeElement=trigger
     const store=useDocumentReaderStore(createPinia());store.open({kbId:7,documentId:1});store.restoreFocus();assert.equal(focused,0)

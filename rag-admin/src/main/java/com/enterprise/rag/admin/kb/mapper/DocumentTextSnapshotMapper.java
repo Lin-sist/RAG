@@ -25,6 +25,10 @@ public interface DocumentTextSnapshotMapper {
     @Select("SELECT start_pos FROM document_text_page WHERE tenant_id=#{tenantId} AND document_id=#{documentId} AND start_pos <= #{position} AND end_pos > #{position} ORDER BY start_pos DESC LIMIT 1")
     Integer pageStart(@Param("tenantId") long tenantId, @Param("documentId") long documentId, @Param("position") int position);
 
+    @Select("SELECT p.start_pos FROM document_text_page p JOIN document_text_snapshot s ON s.tenant_id=p.tenant_id AND s.document_id=p.document_id WHERE p.tenant_id=#{tenantId} AND p.document_id=#{documentId} AND s.text_sha256=#{version} ORDER BY p.start_pos LIMIT #{limit}")
+    java.util.List<Integer> pageCursors(@Param("tenantId") long tenantId, @Param("documentId") long documentId,
+            @Param("version") String version, @Param("limit") int limit);
+
     @Delete("DELETE FROM document_text_page WHERE tenant_id=#{tenantId} AND document_id=#{documentId}")
     int deletePages(@Param("tenantId") long tenantId, @Param("documentId") long documentId);
 

@@ -1,0 +1,38 @@
+{
+  "baseHead": "296eb5c6e94993309218a6c1dc7848eb020dfe58",
+  "hashMode": "working-tree bytes before Git line-ending normalization",
+  "files": [
+    {
+      "path": "rag-admin/src/main/java/com/enterprise/rag/admin/kb/mapper/DocumentTextSnapshotMapper.java",
+      "sha256": "2ec18400843b07cd66d11937b29fe608b1a6d8813e6cb7b995c486020133c31b"
+    },
+    {
+      "path": "rag-admin/src/main/java/com/enterprise/rag/admin/kb/service/DocumentReaderService.java",
+      "sha256": "2aa41a7b5c396a6c2bd8422cd73a94e2035ac14a4affbc5ff93ecc9342c9c2c8"
+    },
+    {
+      "path": "rag-admin/src/test/java/com/enterprise/rag/admin/kb/DocumentReaderTest.java",
+      "sha256": "f2c5c895d4cd9111c69c177521919108329266a9f0aed2bdd107343061cd3b48"
+    },
+    {
+      "path": "rag-frontend/src/components/document/DocumentReaderDrawer.vue",
+      "sha256": "67923477f74ad501c18f24c5362ef57ccfab7546b5922b0f2bf54d051d6ceae2"
+    },
+    {
+      "path": "rag-frontend/src/types/documentReader.ts",
+      "sha256": "5c385e4eb6484f7065646166d6b7810c2c3ef61b1d6d79bdf26d2097d6735fea"
+    },
+    {
+      "path": "rag-frontend/src/utils/documentReader.ts",
+      "sha256": "f88046ef785477b5106411d1414f68fc470af09ae230094c99d5f399208f881a"
+    },
+    {
+      "path": "rag-frontend/tests/document-reader.test.mjs",
+      "sha256": "211f7deefff08413f93d67b3855a17ed71ce9703fa0cfb87bd607f5a05d74ce1"
+    },
+    {
+      "path": "rag-frontend/tests/reader-preview.mjs",
+      "sha256": "0a1dba194aac4f0d12545aef7a3d6c6bee65cbadd53b7270f4c666c4fad700c7"
+    }
+  ]
+}

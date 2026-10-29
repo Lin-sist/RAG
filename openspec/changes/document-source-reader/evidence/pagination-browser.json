@@ -1,0 +1,43 @@
+[
+  "citation starts on page3/4 with blocks41–60/79 and exactly one inline hit",
+  "page3 can go back to page2; 定位引用 returns to visible single hit on page3",
+  "page4 has19 blocks and disabled next; page1 disables previous; verified before screenshot-window recovery",
+  {
+    "theme": "dark",
+    "width": 1440,
+    "overflow": false,
+    "page": "第 3 页 / 共 4 页",
+    "footer": {
+      "x": 740.9375,
+      "y": 810.9000244140625,
+      "width": 669.4625244140625,
+      "height": 88.80000305175781,
+      "top": 810.9000244140625,
+      "right": 1410.4000244140625,
+      "bottom": 899.7000274658203,
+      "left": 740.9375
+    }
+  },
+  {
+    "theme": "light",
+    "width": 320,
+    "overflow": false,
+    "page": "第 3 页 / 共 4 页",
+    "footer": {
+      "x": 16,
+      "y": 753,
+      "width": 282.3999938964844,
+      "height": 146.8000030517578,
+      "top": 753,
+      "right": 298.3999938964844,
+      "bottom": 899.8000030517578,
+      "left": 16
+    }
+  },
+  "Escape restores citation focus",
+  "parsed text shows exact two pages and disables next on last page",
+  {
+    "syntheticAsks": 0,
+    "uploads": 0
+  }
+]

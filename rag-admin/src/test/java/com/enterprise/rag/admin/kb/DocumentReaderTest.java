@@ -57,6 +57,7 @@ class DocumentReaderTest {
 
     @Test void fullSnapshotAndLegacyFallbackUseRealFacts() {
         assertEquals("INDEXED_CHUNKS", reader.info(identity,10,9).mode());
+        assertEquals(List.of(-1), reader.info(identity,10,9).pageCursors());
         save("前文\n命中😀内容\n后文");
         var info = reader.info(identity,10,9); assertEquals("PARSED_TEXT",info.mode());
         assertEquals("前文\n命中😀内容\n后文",reader.text(identity,10,9,info.version(),0).text());
@@ -107,6 +108,7 @@ class DocumentReaderTest {
     @Test void textPaginationPreservesEmojiAndRejectsStaleOrSplitCursor() {
         String body = "a".repeat(16383)+"😀"+"b".repeat(20000); save(body);
         String version = reader.info(identity,10,9).version();
+        assertEquals(List.of(0,16383,32767), reader.info(identity,10,9).pageCursors());
         var first = reader.text(identity,10,9,version,0); assertEquals(16383,first.end());
         var combined = new StringBuilder(first.text()); Integer cursor = first.nextCursor();
         while(cursor!=null) {var page=reader.text(identity,10,9,version,cursor); combined.append(page.text()); cursor=page.nextCursor();}
@@ -124,6 +126,31 @@ class DocumentReaderTest {
         sql.update("UPDATE document_chunk SET content=? WHERE id=1","中".repeat(100000));
         var large=reader.focus(identity,10,9,"chunk-1"); assertNull(large.chunk().content()); assertEquals("CHUNK_TOO_LARGE",large.chunk().reason());
     }
+    @Test void seventyNineChunksExposeFourActualPagesAndNoInventedChunks() {
+        for(int i=1;i<79;i++) sql.update("INSERT INTO document_chunk(id,tenant_id,document_id,vector_id,content,chunk_index,deleted) VALUES(?,901,9,?,?,?,0)",i+1,"p"+i,"short",i);
+        var info=reader.info(identity,10,9);
+        assertEquals(79,info.chunkCount()); assertEquals(List.of(-1,19,39,59),info.pageCursors());
+        int read=0;
+        for(int i=0;i<info.pageCursors().size();i++) {
+            var page=reader.chunks(identity,10,9,info.pageCursors().get(i),20); read+=page.chunks().size();
+            assertEquals(i+1<info.pageCursors().size()?info.pageCursors().get(i+1):null,page.nextAfterIndex());
+        }
+        assertEquals(79,read);
+    }
+    @Test void sparseChunkIndicesUseRealBoundariesInsteadOfOrdinalArithmetic() {
+        for(int i=1;i<24;i++) sql.update("INSERT INTO document_chunk(id,tenant_id,document_id,vector_id,content,chunk_index,deleted) VALUES(?,901,9,?,?,?,0)",i+1,"s"+i,"short",i*3);
+        assertEquals(List.of(-1,57),reader.info(identity,10,9).pageCursors());
+        assertEquals(4,reader.chunks(identity,10,9,57,20).chunks().size());
+    }
+    @Test void oversizedPageCatalogIsRejectedRatherThanTruncated() {
+        var docs=mock(DocumentMapper.class);var text=mock(DocumentTextSnapshotMapper.class);
+        var doc=new Document();doc.setId(9L);doc.setKbId(10L);doc.setTenantId(901L);doc.setStatus("COMPLETED");doc.setContentHash("hash");
+        var snapshot=new DocumentTextSnapshot();snapshot.setContentHash("hash");snapshot.setTextSha256("v1");snapshot.setFormatVersion(1);
+        when(docs.selectByTenantAndId(901,9)).thenReturn(doc);when(text.metadata(901,9)).thenReturn(snapshot);
+        when(text.pageCursors(901,9,"v1",10001)).thenReturn(java.util.stream.IntStream.range(0,10001).boxed().toList());
+        var boundedReader=new DocumentReaderService(authorization,docs,mock(DocumentChunkMapper.class),text);
+        assertEquals("READER_CATALOG_TOO_LARGE",assertThrows(BusinessException.class,()->boundedReader.info(identity,10,9)).getErrorCode());
+    }
     @Test void locatorVerifiesRangesWhitespaceAndAmbiguity() {
         assertEquals(new DocumentTextLocator.Range(2,6),DocumentTextLocator.locate("xx命中内容yy","命中内容",0,4));
         assertEquals(new DocumentTextLocator.Range(0,5),DocumentTextLocator.locate("甲\r\n\n乙","甲 乙",-1,-1));
@@ -140,6 +167,7 @@ class DocumentReaderTest {
         for(int i=1;i<4;i++) sql.update("INSERT INTO document_chunk(id,tenant_id,document_id,vector_id,content,chunk_index,deleted) VALUES(?,901,9,?,?,?,0)",i+1,"e"+i,"\"".repeat(90000),i);
         var page=reader.chunks(identity,10,9,-1,20);
         assertEquals(1,page.chunks().size()); assertNotNull(page.nextAfterIndex());
+        assertEquals(List.of(-1,0,1,2),reader.info(identity,10,9).pageCursors());
         assertTrue(new ObjectMapper().writeValueAsBytes(page).length < DocumentReaderService.CHUNK_BYTES);
     }
     @Test void canonicalDeleteClearsSnapshotAndPagesThenRejectsLateCapture() {
@@ -158,7 +186,7 @@ class DocumentReaderTest {
             SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
                     UserPrincipal.builder().id(41L).tenantId(901L).username("synthetic").enabled(true).roles(Set.of("USER")).build(),null,List.of()));
             mvc.perform(get(BASE)).andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
-                    .andExpect(jsonPath("$.data.mode").value("INDEXED_CHUNKS")).andExpect(jsonPath("$.data.data").doesNotExist());
+                    .andExpect(jsonPath("$.data.pageCursors[0]").value(-1)).andExpect(jsonPath("$.data.mode").value("INDEXED_CHUNKS")).andExpect(jsonPath("$.data.data").doesNotExist());
             mvc.perform(get(BASE+"/focus").param("chunkId","missing")).andExpect(status().isNotFound());
             mvc.perform(get(BASE+"/chunks").param("limit","bad")).andExpect(status().isBadRequest());
         } finally { SecurityContextHolder.clearContext(); }

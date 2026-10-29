@@ -1,7 +1,7 @@
 # Active Task
 ## Status
 
-`ACTIVE · REVIEW_READY`。文档阅读器已实现并完成本地验证，待用户实际使用验收；用户已授予本轮 commit（WIP = 1/1）。
+`ACTIVE · REVIEW_READY`。已按试用反馈补齐页数与单次命中展示（D6），本地验证通过，待用户验收；沿用 commit 授权（WIP = 1/1）。
 
 ## Active (WIP Limit = 1)
 

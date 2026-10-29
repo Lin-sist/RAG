@@ -117,3 +117,10 @@
 - **验证与门禁**：最终全仓 Maven 137 suites / 724 tests，0 失败/错误、22 跳过；前端串行 170/170、含 vue-tsc 正式 build、SensitiveLogs（461 Java）与 DocAndScope PASS。浏览器两主题/1440px/320px、长文分页、引用、历史、草稿/滚动/焦点与 XSS 通过，证据见[实施记录](../openspec/changes/document-source-reader/implementation-review.md)。
 - **修正与风险**：修正真实滚动容器和 inert/关闭焦点顺序，按 JSON 转义计限额，预存正文页避免重复搬运全文；保留旧夹具、H2 审计列和重复文档缺标题的失败及完整重跑记录。MySQL、实际服务重启、原版版式、实体设备/读屏/原生缩放未验；真实 provider/账号/知识库写入为 0，仅 1 次合成 ask。
 - **范围与提交**：按用户原话接受头像与侧栏，原证据缺口保留并待归档；本项 REVIEW_READY 待用户验收，Agent 负责同次提交代码及本记录。第二、三项未实施，未 push、部署或自动接受/归档。
+
+## 2026-10-29 · document-source-reader（Type C：验收反馈 D6）
+
+- **改动与大白话**：后端只读目录与前端阅读器共 8 份生产/测试/预览文件；此前不知道读到第几页，引用又会重复显示一次命中块，现在按真实页边界显示当前/总数，引用进入真实所在页并只在正文内高亮一次。
+- **验证与门禁**：Java 阅读器聚焦 14/14、前端完整 173/173（阅读器 10/10）、含 vue-tsc 正式 build、SensitiveLogs（461 Java）和 DocAndScope PASS；79 块四页、字节提前分页、稀疏索引、正文页及两主题/窄屏浏览器通过，见[本轮记录](../openspec/changes/document-source-reader/pagination-review.md)。未改变索引/provider，未重复全仓 Maven 或无关 Python 测试；官方 OpenSpec CLI 不可用。
+- **边界与风险**：用户确认是更新前上传的旧文档，缺少正文不能无损还原；本轮不补传或重建，真实调用/上传/数据库写入及合成 ask 均为 0。旧分块文档首次打开多做一次有界批次的线性扫描；本轮未做实际服务联调、设备/读屏未验。
+- **状态与提交**：本项仍 REVIEW_READY，未把“已试用”登记为接受；沿用用户 commit 授权，同次提交本轮代码与日志，不 push、部署或归档，不接管后续两项。

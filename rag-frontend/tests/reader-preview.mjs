@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 const root=fileURLToPath(new URL('../',import.meta.url))
 const kb={id:901,name:'阅读器合成验收',description:'本地合成内容，不连接实际后端或模型',isPublic:true,documentCount:5,vectorCount:24,queryCount:0,createdAt:'2026-10-28T10:00:00',updatedAt:'2026-10-28T10:00:00'}
 const titles=['解析正文与引用定位.md','历史分块文档.docx','无正文的旧记录.pdf','重复段落定位.md','较长标题用于窄屏换行与完整阅读的合成说明文档.md']
-const docs=titles.map((title,i)=>({id:i+1,kbId:901,title,fileType:['md','docx','pdf','md','md'][i],status:'COMPLETED',chunkCount:i===2?12:24,createdAt:kb.createdAt}))
+const docs=titles.map((title,i)=>({id:i+1,kbId:901,title,fileType:['md','docx','pdf','md','md'][i],status:'COMPLETED',chunkCount:i===2?12:i===1?79:24,createdAt:kb.createdAt}))
 const hit='实际命中的内容：先核对来源，再判断回答。😀'
 const body='文档阅读器 · 本地合成验收\n\n这份正文仅用于验证阅读器，不代表真实业务效果。\n\n'+hit+'\n\n<script>window.readerInjected=true</script>\n\n'+Array.from({length:600},(_,i)=>`第 ${i+1} 段：知识库文件和问答来源使用相同的阅读器。长文逐页加载，关闭后保留聊天草稿与阅读位置。`).join('\n\n')
 const citation={source:'synthetic',documentId:1,chunkId:'chunk-1',documentTitle:titles[0],snippet:hit,score:.9,startIndex:-1,endIndex:-1}
@@ -23,6 +23,8 @@ const server=await createServer({root,configFile:false,define:{__RAG_FRONTEND_VE
  if(p==='/api/knowledge-bases/901/statistics')return reply(res,200,{kbId:901,documentCount:5,vectorCount:24,queryCount:0})
  if(p==='/api/knowledge-bases/901/documents')return req.method==='GET'?reply(res,200,docs):reply(res,405,null)
  if(p==='/api/history')return reply(res,200,{records:[{id:901,kbId:901,userId:901,question:'如何核对来源？',answer:'请点击来源查看具体文本。',citations:[citation],createdAt:kb.createdAt}],total:1,totalPages:1,page:1,size:20})
+ if(p==='/api/history/902')return reply(res,200,{id:902,kbId:901,userId:901,question:'核对旧文档第47块',answer:'这是旧分块来源的合成历史回答。',citations:[{...citation,documentId:2,chunkId:'legacy-46',documentTitle:titles[1],snippet:'历史分块 47：这是已索引的文本，可能有重叠。'}],createdAt:kb.createdAt})
+ if(p==='/api/history/902/feedback')return reply(res,200,[])
  if(p==='/api/history/901')return reply(res,200,{id:901,kbId:901,userId:901,question:'如何核对来源？',answer:'请点击来源查看具体文本。',citations:[citation],createdAt:kb.createdAt})
  if(p==='/api/history/901/feedback')return reply(res,200,[])
  if(p==='/api/qa/ask'&&req.method==='POST')return reply(res,200,{question:'合成问题',answer:'这是本地合成回答。点击来源打开阅读器，核对命中内容。',citations:[citation,{source:'old',snippet:'无定位字段的历史片段'}],contexts:[],metadata:{status:'ANSWER'}})
@@ -30,10 +32,10 @@ const server=await createServer({root,configFile:false,define:{__RAG_FRONTEND_VE
  if(!m||req.method!=='GET')return reply(res,404,null)
  const id=Number(m[1]),doc=docs.find(d=>d.id===id);if(!doc)return reply(res,404,null)
  const mode=id===2?'INDEXED_CHUNKS':id===3?'UNAVAILABLE':'PARSED_TEXT'
- if(!m[2])return reply(res,200,{documentId:id,title:doc.title,fileType:doc.fileType,status:doc.status,mode,version:mode==='PARSED_TEXT'?'fixture-v1':null,totalChars:mode==='PARSED_TEXT'?body.length:null,chunkCount:id===3?0:24,reason:id===3?'CONTENT_UNAVAILABLE':null})
+ if(!m[2])return reply(res,200,{documentId:id,title:doc.title,fileType:doc.fileType,status:doc.status,mode,version:mode==='PARSED_TEXT'?'fixture-v1':null,totalChars:mode==='PARSED_TEXT'?body.length:null,chunkCount:id===3?0:doc.chunkCount,reason:id===3?'CONTENT_UNAVAILABLE':null,pageCursors:mode==='UNAVAILABLE'?[]:mode==='INDEXED_CHUNKS'?[-1,19,39,59]:[0,16384]})
  if(m[2]==='text'){const start=Number(url.searchParams.get('cursor')||0),end=Math.min(start+16384,body.length);return reply(res,200,{version:'fixture-v1',start,end,text:body.slice(start,end),totalChars:body.length,nextCursor:end<body.length?end:null})}
- if(m[2]==='focus'){if(url.searchParams.get('chunkId')!=='chunk-1')return reply(res,404,null,'此来源已经删除');const start=body.indexOf(hit);return reply(res,200,{chunk:{chunkId:'chunk-1',chunkIndex:0,content:hit},location:id===4||id===2?'CHUNK_ONLY':'EXACT',start,end:start+hit.length,cursor:0,version:'fixture-v1'})}
- const after=Number(url.searchParams.get('afterIndex')??-1),rows=Array.from({length:24},(_,i)=>({chunkId:i===0?'chunk-1':`legacy-${i}`,chunkIndex:i,content:i===0?hit:`历史分块 ${i+1}：这是已索引的文本，可能有重叠。`})).filter(x=>x.chunkIndex>after).slice(0,20)
- return reply(res,200,{chunks:rows,nextAfterIndex:rows.length&&rows.at(-1).chunkIndex<23?rows.at(-1).chunkIndex:null})
+ if(m[2]==='focus'){if(id===2&&url.searchParams.get('chunkId')==='legacy-46')return reply(res,200,{chunk:{chunkId:'legacy-46',chunkIndex:46,content:'历史分块 47：这是已索引的文本，可能有重叠。'},location:'CHUNK_ONLY',start:null,end:null,cursor:null,version:null});if(url.searchParams.get('chunkId')!=='chunk-1')return reply(res,404,null,'此来源已经删除');const start=body.indexOf(hit);return reply(res,200,{chunk:{chunkId:'chunk-1',chunkIndex:0,content:hit},location:id===4||id===2?'CHUNK_ONLY':'EXACT',start,end:start+hit.length,cursor:0,version:'fixture-v1'})}
+ const after=Number(url.searchParams.get('afterIndex')??-1),rows=Array.from({length:id===2?79:24},(_,i)=>({chunkId:i===0?'chunk-1':`legacy-${i}`,chunkIndex:i,content:i===0?hit:`历史分块 ${i+1}：这是已索引的文本，可能有重叠。`})).filter(x=>x.chunkIndex>after).slice(0,20)
+ return reply(res,200,{chunks:rows,nextAfterIndex:rows.length&&rows.at(-1).chunkIndex<(id===2?78:23)?rows.at(-1).chunkIndex:null})
 })}}],server:{host:'127.0.0.1',port:5191,strictPort:true}})
 await server.listen();console.log('Closed synthetic reader preview: http://127.0.0.1:5191')

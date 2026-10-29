@@ -21,13 +21,14 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class DocumentReaderService {
     public static final int PAGE_CHARS = 16_384, CHUNK_BYTES = 256 * 1024;
+    private static final int CATALOG_PAGE_LIMIT = 10_000, READER_CHUNKS_PER_PAGE = 20;
     private static final com.fasterxml.jackson.databind.ObjectMapper JSON_BOUNDS = new com.fasterxml.jackson.databind.ObjectMapper();
     private final AuthorizationService authorization;
     private final DocumentMapper documents;
     private final DocumentChunkMapper chunks;
     private final DocumentTextSnapshotMapper snapshots;
     public record Info(long documentId, String title, String fileType, String status, String mode,
-            String version, Integer totalChars, int chunkCount, String reason) {}
+            String version, Integer totalChars, int chunkCount, String reason, List<Integer> pageCursors) {}
     public record TextPage(String version, int start, int end, String text, int totalChars, Integer nextCursor) {}
     public record Chunk(String chunkId, int chunkIndex, String content, String reason) {}
     public record ChunkPage(List<Chunk> chunks, Integer nextAfterIndex) {}
@@ -36,13 +37,50 @@ public class DocumentReaderService {
     public Info info(RequestIdentity who, long kbId, long docId) {
         Document doc = requireDocument(who, kbId, docId);
         if (!"COMPLETED".equals(doc.getStatus())) return new Info(docId, doc.getTitle(), doc.getFileType(), doc.getStatus(),
-                "UNAVAILABLE", null, null, 0, "DOCUMENT_NOT_READY");
+                "UNAVAILABLE", null, null, 0, "DOCUMENT_NOT_READY", List.of());
         var snapshot = snapshot(who, doc);
-        int count = chunks.countActiveByTenantAndDocumentId(who.tenantId(), docId);
+        List<Integer> cursors;
+        int count;
+        if (snapshot != null) {
+            cursors = snapshots.pageCursors(who.tenantId(), docId, snapshot.getTextSha256(), CATALOG_PAGE_LIMIT + 1);
+            if (cursors.size() > CATALOG_PAGE_LIMIT) throw catalogTooLarge();
+            count = chunks.countActiveByTenantAndDocumentId(who.tenantId(), docId);
+        } else {
+            var catalog = chunkPageCatalog(who.tenantId(), docId);
+            cursors = catalog.cursors(); count = catalog.chunkCount();
+        }
         return new Info(docId, doc.getTitle(), doc.getFileType(), doc.getStatus(),
                 snapshot != null ? "PARSED_TEXT" : count > 0 ? "INDEXED_CHUNKS" : "UNAVAILABLE",
                 snapshot == null ? null : snapshot.getTextSha256(), snapshot == null ? null : snapshot.getTextLength(), count,
-                snapshot != null ? null : count > 0 ? "FULL_TEXT_UNAVAILABLE" : "CONTENT_UNAVAILABLE");
+                snapshot != null ? null : count > 0 ? "FULL_TEXT_UNAVAILABLE" : "CONTENT_UNAVAILABLE", List.copyOf(cursors));
+    }
+
+    private record ChunkCatalog(List<Integer> cursors, int chunkCount) {}
+
+    /** Build only navigation integers; keep row batches bounded and mirror chunks()'s byte budget. */
+    private ChunkCatalog chunkPageCatalog(long tenantId, long docId) {
+        var cursors = new ArrayList<Integer>();
+        int after = -1, count = 0, pageCount = 0, pageBytes = 0;
+        while (true) {
+            var rows = chunks.readerPage(tenantId, docId, after, 50);
+            if (rows.isEmpty()) break;
+            for (var row : rows) {
+                if (row.getChunkIndex() == null || row.getChunkIndex() <= after) throw failure(
+                        "READER_CATALOG_INVALID", "文档分块顺序需要核对，暂不能计算页码", HttpStatus.CONFLICT);
+                int size = jsonSize(bounded(row));
+                if (count == 0 || pageCount == READER_CHUNKS_PER_PAGE || pageBytes + size > CHUNK_BYTES - 4096) {
+                    if (cursors.size() == CATALOG_PAGE_LIMIT) throw catalogTooLarge();
+                    cursors.add(after); pageCount = 0; pageBytes = 0;
+                }
+                pageBytes += size; pageCount++; count++; after = row.getChunkIndex();
+            }
+            if (rows.size() < 50) break;
+        }
+        return new ChunkCatalog(cursors, count);
+    }
+
+    private BusinessException catalogTooLarge() {
+        return failure("READER_CATALOG_TOO_LARGE", "文档超过阅读页目录上限，暂不能生成完整页码", HttpStatus.CONFLICT);
     }
 
     public TextPage text(RequestIdentity who, long kbId, long docId, String version, int cursor) {

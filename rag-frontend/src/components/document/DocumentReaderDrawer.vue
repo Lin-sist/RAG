@@ -9,14 +9,14 @@
         <p v-else-if="info.mode === 'PARSED_TEXT'" class="reader-note">这是系统解析出的文本，图片和原始分页版式不在此视图中。</p>
         <p v-else class="reader-note">{{ info.reason === 'DOCUMENT_NOT_READY' ? '文档尚未完成索引，暂不能阅读。' : '此文档没有可读取的正文或分块。' }}</p>
         <p v-if="focusError" class="reader-note" role="alert">{{ focusError }}</p>
-        <section v-if="focus && focus.location !== 'EXACT'" ref="hitBlock" class="reader-hit" tabindex="-1" aria-label="实际命中分块"><h3>命中分块 {{ focus.chunk.chunkIndex + 1 }}</h3><p v-if="info.mode === 'PARSED_TEXT'">无法在全文中唯一定位，以下保留实际检索到的分块。</p><pre><mark>{{ focus.chunk.content ?? '片段超过读取上限，无法展示。' }}</mark></pre></section>
+        <section v-if="info.mode === 'PARSED_TEXT' && focus && focus.location !== 'EXACT'" ref="hitBlock" class="reader-hit" tabindex="-1" aria-label="实际命中分块"><h3>命中分块 {{ focus.chunk.chunkIndex + 1 }}</h3><p v-if="info.mode === 'PARSED_TEXT'">无法在全文中唯一定位，以下保留实际检索到的分块。</p><pre><mark>{{ focus.chunk.content ?? '片段超过读取上限，无法展示。' }}</mark></pre></section>
         <div ref="viewport" class="reader-content" :aria-busy="loading" tabindex="0" aria-label="文档内容">
           <pre v-if="textPage" class="reader-text">{{ highlight.before }}<mark v-if="highlight.hit" ref="textMark" tabindex="-1">{{ highlight.hit }}</mark>{{ highlight.after }}</pre>
-          <section v-for="chunk in chunkPage?.chunks ?? []" :key="chunk.chunkId" :class="['reader-chunk', { 'is-hit': chunk.chunkId === focus?.chunk.chunkId }]">
-            <h3>分块 {{ chunk.chunkIndex + 1 }}<span v-if="chunk.chunkId === focus?.chunk.chunkId"> · 引用命中</span></h3><pre>{{ chunk.content ?? '片段超过读取上限，无法展示。' }}</pre>
+          <section v-for="chunk in chunkPage?.chunks ?? []" :key="chunk.chunkId" :class="['reader-chunk', { 'is-hit': chunk.chunkId === focus?.chunk.chunkId }]" tabindex="-1">
+            <h3>分块 {{ chunk.chunkIndex + 1 }}<span v-if="chunk.chunkId === focus?.chunk.chunkId"> · 引用命中</span></h3><pre><mark v-if="chunk.chunkId === focus?.chunk.chunkId">{{ chunk.content ?? '片段超过读取上限，无法展示。' }}</mark><template v-else>{{ chunk.content ?? '片段超过读取上限，无法展示。' }}</template></pre>
           </section>
         </div>
-        <nav v-if="info.mode !== 'UNAVAILABLE'" class="reader-paging" aria-label="文档分页"><button type="button" :disabled="loading || !previous.length" @click="previousPage">上一页</button><button type="button" :disabled="loading || nextCursor === null" @click="nextPage">下一页</button><button v-if="position !== initialPosition" type="button" :disabled="loading" @click="readAt(initialPosition, true)">回到开头</button></nav>
+        <nav v-if="info.mode !== 'UNAVAILABLE'" class="reader-paging" aria-label="文档分页"><button type="button" :disabled="loading || !canPrevious" @click="previousPage">上一页</button><span class="reader-page-number">{{ currentPage && pageCursors?.length ? `第 ${currentPage} 页 / 共 ${pageCursors.length} 页` : '页码信息暂不可用' }}</span><button type="button" :disabled="loading || nextCursor === null" @click="nextPage">下一页</button><button v-if="position !== initialPosition" type="button" :disabled="loading" @click="readAt(initialPosition, true)">回到开头</button></nav>
       </template>
     </div>
   </el-drawer>
@@ -27,8 +27,8 @@ import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useDocumentReaderStore } from '@/stores/documentReader'
 import { readerInfo, readerText, readerChunks, readerFocus } from '@/api/documentReader'
-import { normalizeError } from '@/api/errors'
-import { readerHighlight } from '@/utils/documentReader'
+import { ApiError, normalizeError } from '@/api/errors'
+import { readerHighlight, readerPageCursors, readerFocusCursor } from '@/utils/documentReader'
 import type { ReaderInfo, ReaderTextPage, ReaderChunkPage, ReaderFocus } from '@/types/documentReader'
 const store = useDocumentReaderStore(), auth = useAuthStore(), route = useRoute()
 async function restoreReaderFocus() {
@@ -42,6 +42,9 @@ const viewport = ref<HTMLElement>(), hitBlock = ref<HTMLElement>(), textMark = r
 let generation = 0, abort: AbortController | undefined
 const initialPosition = computed(() => info.value?.mode === 'PARSED_TEXT' ? 0 : -1)
 const nextCursor = computed(() => textPage.value?.nextCursor ?? chunkPage.value?.nextAfterIndex ?? null)
+const pageCursors = computed(() => readerPageCursors(info.value))
+const currentPage = computed(() => { const index = pageCursors.value?.indexOf(position.value) ?? -1; return index < 0 ? null : index + 1 })
+const canPrevious = computed(() => currentPage.value !== null ? currentPage.value > 1 : previous.value.length > 0)
 const highlight = computed(() => textPage.value ? readerHighlight(textPage.value, focus.value) : { before: '', hit: '', after: '' })
 const modeLabel = computed(() => info.value?.mode === 'PARSED_TEXT' ? '完整解析文本' : info.value?.mode === 'INDEXED_CHUNKS' ? '已索引分块' : '内容不可用')
 const pageDescription = computed(() => textPage.value ? `正文 ${textPage.value.start + 1}–${textPage.value.end} / ${textPage.value.totalChars} 字符` : chunkPage.value?.chunks.length ? `分块 ${chunkPage.value.chunks[0]!.chunkIndex + 1}–${chunkPage.value.chunks[chunkPage.value.chunks.length - 1]!.chunkIndex + 1} / ${info.value?.chunkCount ?? 0}` : '')
@@ -53,13 +56,19 @@ async function readAt(cursor: number, reset = false) {
   loading.value = true; error.value = ''
   const current = () => seq === generation && store.target === target
   try {
+    const catalog = readerPageCursors(data)
+    const pageIndex = catalog?.indexOf(cursor) ?? -1
+    if (catalog && pageIndex < 0) throw new ApiError('文档分页已变化，请重新读取文档', 409)
+    const expectedNext = catalog ? catalog[pageIndex + 1] ?? null : undefined
     if (data.mode === 'PARSED_TEXT' && data.version) {
       const page = (await readerText(target, data.version, cursor, signal)).data.data
       if (!current()) return false
+      if (page.start !== cursor || page.version !== data.version || (expectedNext !== undefined && page.nextCursor !== expectedNext)) throw new ApiError('文档分页已变化，请重新读取文档', 409)
       textPage.value = page; chunkPage.value = null
     } else {
       const page = (await readerChunks(target, cursor, signal)).data.data
       if (!current()) return false
+      if (expectedNext !== undefined && page.nextAfterIndex !== expectedNext) throw new ApiError('文档分页已变化，请重新读取文档', 409)
       chunkPage.value = page; textPage.value = null
     }
     if (reset) previous.value = []
@@ -101,11 +110,13 @@ async function reload() {
   } catch (e) { if (current()) { clearContent(); error.value = normalizeError(e).message; loading.value = false } }
 }
 async function jumpToFocus() {
-  const cursor = info.value?.mode === 'PARSED_TEXT' ? focus.value?.cursor ?? 0 : focus.value ? focus.value.chunk.chunkIndex - 1 : -1
+  if (!info.value) return
+  const cursor = readerFocusCursor(info.value, focus.value)
   const target = store.target
   const succeeded = await readAt(cursor, true)
   if (succeeded && store.target === target && focus.value?.location === 'CHUNK_ONLY') {
-    hitBlock.value?.scrollIntoView({ block: 'start' }); hitBlock.value?.focus({ preventScroll: true })
+    const hit = info.value?.mode === 'INDEXED_CHUNKS' ? viewport.value?.querySelector<HTMLElement>('.reader-chunk.is-hit') : hitBlock.value
+    hit?.scrollIntoView({ block: 'start' }); hit?.focus({ preventScroll: true })
   }
 }
 async function nextPage() {
@@ -113,7 +124,13 @@ async function nextPage() {
   const old = position.value; const succeeded = await readAt(nextCursor.value)
   if (succeeded) previous.value.push(old)
 }
-async function previousPage() { const cursor = previous.value[previous.value.length - 1]; if (cursor === undefined) return; const succeeded = await readAt(cursor); if (succeeded) previous.value.pop() }
+async function previousPage() {
+  const cursor = currentPage.value !== null && pageCursors.value
+    ? pageCursors.value[currentPage.value - 2] : previous.value[previous.value.length - 1]
+  if (cursor === undefined) return
+  const succeeded = await readAt(cursor)
+  if (succeeded) previous.value.pop()
+}
 watch(() => store.target, reload, { flush: 'sync' })
 watch(() => [auth.sessionRevision, route.fullPath], () => store.close(), { flush: 'sync' })
 onUnmounted(() => { generation++; abort?.abort(); store.close() })
@@ -140,7 +157,8 @@ onUnmounted(() => { generation++; abort?.abort(); store.close() })
 .document-reader h3 { font-size: 13px; margin: 0 0 12px; color: var(--rag-text-secondary); }
 .document-reader .reader-hit p { font-size: 13px; line-height: 1.7; }
 .document-reader .reader-error { color: var(--rag-danger); }
-.document-reader .reader-paging { display: flex; flex-wrap: wrap; gap: 10px; padding-block: 24px; border-top: 1px solid var(--rag-border); }
+.document-reader .reader-page-number { font-size: 13px; color: var(--rag-text-secondary); white-space: nowrap; }
+.document-reader .reader-paging { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding-block: 24px; border-top: 1px solid var(--rag-border); }
 @media (max-width: 720px) { .document-reader .el-drawer__body { padding: 16px; } .document-reader h2 { font-size: 20px; } .document-reader button:not(.el-drawer__close-btn) { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .document-reader, .el-drawer-fade-enter-active, .el-drawer-fade-leave-active { transition: none !important; } }
 </style>
