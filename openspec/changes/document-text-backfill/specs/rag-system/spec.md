@@ -1,0 +1,86 @@
+## ADDED Requirements
+
+### Requirement: Authorized Legacy Text Backfill
+
+系统 SHALL 为有当前知识库 READ 和 WRITE 权限的用户提供旧文档正文补齐能力查询和主动单文件提交。所有请求 MUST 使用服务端 tenant 身份，核验 document 属于该 KB 且状态为 COMPLETED；公共可读 MUST NOT 视为可写。仅允许补齐缺失正文，不改变现有读取接口的只读语义。
+
+#### Scenario: 可写用户主动补齐
+- GIVEN 当前用户可读写该知识库且文档缺少快照、具有有效内容身份
+- WHEN 用户选取文件并明确提交
+- THEN 后端受理本项专用解析流程，选择尚未提交时不上传文件
+
+#### Scenario: 只读与资源错配
+- GIVEN 用户只有读取权限，或请求跨租户、文档不属于 KB、目标不可读
+- WHEN 查询能力或提交补齐
+- THEN 已授权只读用户得到 READ_ONLY 且不能写入，其他错配沿用拒绝/缺失语义，不泄露内容或元数据
+
+### Requirement: Strict Parsed Text Identity For Backfill
+
+系统 MUST 直接使用文档既有类型对应的解析器，核对未经归一化的完整输出之 UTF-8 SHA-256 与已存 contentHash 严格一致。MUST NOT 以文件名、相似度、分块拼接或源字节指纹代替解析文本身份，MUST NOT 调用 DocumentProcessor.process。缺失可靠指纹时 SHALL 拒绝补齐。
+
+#### Scenario: 同名不同内容与缺指纹
+- GIVEN 文件名相同但解析文本不同，或旧记录没有有效 contentHash
+- WHEN 请求补齐
+- THEN 明确返回身份不匹配或身份不可用，快照和索引均不变
+
+#### Scenario: 二进制不同但解析文本相同
+- GIVEN 文件重新打包后字节不同，但对应解析器输出与原 contentHash 严格相同
+- WHEN 提交有效文件
+- THEN 可以补齐解析正文，不宣称恢复同一二进制原件或原始版式
+
+#### Scenario: 解析器输出变化
+- GIVEN 原文件在当前解析器下输出与历史 contentHash 不同
+- WHEN 请求补齐
+- THEN 拒绝，不调整解析器、旧指纹或分块来强制通过
+
+### Requirement: Atomic Missing Snapshot Publication
+
+系统 SHALL 在解析完成后以短事务重新校验权限、文档归属、未删除、COMPLETED、expectedRevision 及原内容身份，再使用文档行锁原子插入缺失快照和全部页面。正文沿用 8 MiB UTF-8、真实 UTF-16 分页和代理对边界规则。手工补齐 MUST 返回明确结果，不把静默跳过视为成功。
+
+#### Scenario: 正常保存与重复并发
+- GIVEN 文本严格匹配且文档状态未变
+- WHEN 一个或多个请求补齐同一文档
+- THEN 只形成一份完整快照和页面，返回 FILLED 或经核验的 ALREADY_PRESENT，不覆盖已有正文
+
+#### Scenario: 写页失败与异常旧快照
+- GIVEN 任一页写入失败，或已有快照/页面不完整或内容身份冲突
+- WHEN 执行保存
+- THEN 新事务全部回滚或明确拒绝冲突，不发布半篇正文，不自动修复或覆盖
+
+#### Scenario: 删除、失权或版本变化
+- GIVEN 文件解析期间目标被删除、权限失效或文档版本/状态/内容身份改变
+- WHEN 保存事务复核
+- THEN 拒绝迟到保存；保存先完成时既有删除流程可清除两表，不复活已删除文档
+
+### Requirement: Bounded Parse Only Backfill Lifecycle
+
+源文件 MUST 实际不超过 10 MiB，类型 MUST 对应目标文档已有解析格式，解析正文 MUST 不超过 8 MiB UTF-8。每用户提交 SHALL 限为每分钟 5 次，每进程 SHALL 最多一个本项解析且繁忙不排队。上传仅到当前 RAG 后端，MUST NOT 长期保留源文件、创建索引任务或触发 ask、embedding、rerank、Judge 和其他 provider。
+
+#### Scenario: 大小、空输入、格式与忙碌
+- GIVEN 源文件/正文超限、输入为空、扩展名不符、解析失败或并发繁忙
+- WHEN 请求补齐
+- THEN 使用明确有界错误响应，释放解析许可并保留原阅读能力，不静默截断
+
+#### Scenario: 零索引副作用
+- GIVEN 补齐成功、失败或重复提交
+- WHEN 比较补齐前后数据与调用
+- THEN 仅允许新增正文快照及页面，文档身份与状态、分块、向量、关键词、任务、输入清理、KB 统计及问答历史均不变，模型调用为 0
+
+#### Scenario: 网络中断与临时资源
+- GIVEN 提交后浏览器取消等待、关闭或超时
+- WHEN 服务端可能已完成保存
+- THEN 界面说明结果待确认，先回读能力和正文，不自动重传或声称事务已取消；源文件不进入持久输入仓，multipart 临时资源按请求清理
+
+### Requirement: Backfill Reader Recovery And Isolation
+
+补齐后阅读器 SHALL 刷新同一文档的正文、真实页目录和既有引用 focus，沿用已核验的纯文本高亮规则。MUST 保留原页面、消息、草稿和滚动，隔离切文档/KB/身份后的迟到响应。正文、路径、指纹、文件名和凭证 MUST NOT 出现在普通日志中；所有响应 MUST no-store。
+
+#### Scenario: 两入口成功回读
+- GIVEN 用户从知识库或引用打开缺正文的文档
+- WHEN 补齐成功并逐页阅读
+- THEN 展示完整解析输出与真实当前/总页数，引用仍核验原 chunk；映射歧义沿用独立命中块，不猜坐标
+
+#### Scenario: 失败和目标切换
+- GIVEN 补齐失败，或处理中切换目标、关闭、卸载或切换身份
+- WHEN 旧响应到达
+- THEN 失败可继续读原分块，旧结果不污染新目标，关闭后保留聊天状态和入口焦点，不重放问答

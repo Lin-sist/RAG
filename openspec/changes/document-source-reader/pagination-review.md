@@ -1,6 +1,8 @@
 # 页码与命中展示优化（D6）
 
-状态：`REVIEW_READY · USER_ACCEPTANCE_PENDING`。2026-10-29 用户确认截图中文档是在阅读器更新前上传，并要求底部显示当前与最大页数。本轮属于现有 document-source-reader 的验收反馈，沿用实现/commit 授权，不把“已试用”登记为接受。
+当前状态：2026-10-29 已获用户接受，见[接受记录](acceptance.md)；以下保留当时验证记录及未验边界。
+
+当时状态：`REVIEW_READY · USER_ACCEPTANCE_PENDING`。2026-10-29 用户确认截图中文档是在阅读器更新前上传，并要求底部显示当前与最大页数。本轮属于现有 document-source-reader 的验收反馈，沿用实现/commit 授权，不把“已试用”登记为接受。
 
 ## 改动与效果
 

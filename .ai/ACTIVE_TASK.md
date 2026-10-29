@@ -1,16 +1,16 @@
 # Active Task
 ## Status
-
-`ACTIVE · REVIEW_READY`。已按试用反馈补齐页数与单次命中展示（D6），本地验证通过，待用户验收；沿用 commit 授权（WIP = 1/1）。
+`ACTIVE · PROPOSAL_READY`。用户确认上一轮已验收；当前仅规划旧文档正文补齐，实现待提案确认，沿用 commit 授权（WIP = 1/1）。
 
 ## Active (WIP Limit = 1)
 
-- **document-source-reader**：[设计](../openspec/changes/document-source-reader/design.md) / [任务](../openspec/changes/document-source-reader/tasks.md)。2026-10-28 用户批准实现及 commit；无 push、部署或本项验收/归档授权。
+- **document-text-backfill**：[提案](../openspec/changes/document-text-backfill/proposal.md) / [设计](../openspec/changes/document-text-backfill/design.md) / [任务](../openspec/changes/document-text-backfill/tasks.md)。2026-10-29 用户授权下一切片规划；未确认实现，无 push、部署或正式归档授权。
 
 ## Parked & Remaining Evidence Debt
 
 | ID / 债务项 | 当前状态 | 停放原因 / 唤醒条件 | 详情入口 |
 | :--- | :--- | :--- | :--- |
+| **document-source-reader** | `USER_ACCEPTED · ARCHIVE_PENDING` | 用户明确上一轮已验收，包含 D6 页码/单次命中；原真实环境缺口保留，正式归档待处理 | [接受记录](../openspec/changes/document-source-reader/acceptance.md) |
 | **profile-sidebar-polish** | `USER_ACCEPTED · ARCHIVE_PENDING` | 用户明确头像与侧栏可以验收；原真实环境缺口保留，正式归档待处理 | [接受记录](../openspec/changes/profile-sidebar-polish/acceptance.md) |
 | **mcp-access-console** | `USER_ACCEPTED · ARCHIVE_PENDING` | 用户明确 MCP 已验收；真实客户端接入证据及正式归档待处理 | [接受记录](../openspec/changes/mcp-access-console/acceptance.md) |
 | **account-profile-editing** | `USER_ACCEPTED · ARCHIVE_PENDING` | 用户已明确接受并转向 MCP 规划；正式归档/baseline 待处理，原 MySQL/真实账号/设备证据缺口保留 | [接受记录](../openspec/changes/account-profile-editing/acceptance.md) |
