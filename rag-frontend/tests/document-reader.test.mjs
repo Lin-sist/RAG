@@ -14,7 +14,7 @@ globalThis.__reader = { calls: [], handle: async () => ({ data: { data: {} } }) 
 const server = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, hmr: { server: createHttpServer() } }, appType: 'custom',
   resolve: { alias: { '@': fileURLToPath(new URL('../src', import.meta.url)) } }, plugins: [vue(), {
     name: 'reader-requests', enforce: 'pre', resolveId(id, importer) { if (id === './request' && importer?.replaceAll('\\', '/').includes('/src/api/')) return '\0reader-api' },
-    load(id) { if (id === '\0reader-api') return `export default { get(url,config) { globalThis.__reader.calls.push({url,config}); return globalThis.__reader.handle(url,config) } }` },
+    load(id) { if (id === '\0reader-api') return `export default { get(url,config) { globalThis.__reader.calls.push({method:'GET',url,config}); return globalThis.__reader.handle(url,config) }, post(url,body,config) { globalThis.__reader.calls.push({method:'POST',url,body,config}); return globalThis.__reader.handle(url,config,body) } }` },
   }] })
 const renderer = createRenderer({ createElement: type => ({ type, children: [] }), createText: text => ({ text }), createComment: text => ({ text }), setText(n,t) { n.text=t }, setElementText(n,t) { n.text=t }, insert(n,p) { n.parent=p; p.children.push(n) }, remove(n) { n.parent.children=n.parent.children.filter(x=>x!==n) }, parentNode:n=>n.parent, nextSibling:()=>null, patchProp() {} })
 const flush=async()=>{for(let i=0;i<20;i++){await Promise.resolve();await nextTick()}}
@@ -85,5 +85,42 @@ try {
     let focused=0;const trigger=new HTMLElement();trigger.isConnected=true;trigger.focus=()=>{focused++;document.activeElement=trigger};document.activeElement=trigger
     const store=useDocumentReaderStore(createPinia());store.open({kbId:7,documentId:1});store.restoreFocus();assert.equal(focused,0)
     document.activeElement=null;store.close();store.restoreFocus();assert.equal(focused,1);store.restoreFocus();assert.equal(focused,1);document.activeElement=null
+  })
+  const eligible={canBackfill:true,reason:'ELIGIBLE',expectedRevision:3,allowedTypes:['md'],maxFileBytes:10485760,maxTextBytes:8388608}
+  const select=(m)=>m.state.chooseFile({target:{files:[new File(['synthetic body'],'original.md')],value:''}})
+  await test('file selection is local and submit uses bounded multipart without auth replay, then refreshes the same citation',async()=>{
+    let filled=false
+    globalThis.__reader.calls=[];globalThis.__reader.handle=async(url,c,body)=>{
+      if(body){filled=true;return response({outcome:'FILLED',documentId:1,version:'v1'})}
+      return response(url.endsWith('/backfill')?eligible:url.endsWith('/focus')?{chunk:{chunkId:'hit',chunkIndex:1,content:'bc'},location:filled?'EXACT':'CHUNK_ONLY',start:4,end:6,cursor:3,version:'v1'}:url.endsWith('/text')?text(c.params.cursor):url.endsWith('/chunks')?{chunks:[{chunkId:'hit',chunkIndex:1,content:'bc'}],nextAfterIndex:null}:meta(1,filled?'PARSED_TEXT':'INDEXED_CHUNKS'))
+    }
+    const m=mount();m.store.open({kbId:7,documentId:1,chunkId:'hit'});await flush();select(m)
+    assert.equal(globalThis.__reader.calls.filter(c=>c.method==='POST').length,0)
+    await m.state.submitBackfill();assert.equal(m.state.info.mode,'PARSED_TEXT');assert.equal(m.state.position,3);assert.equal(m.state.focus.location,'EXACT')
+    const post=globalThis.__reader.calls.find(c=>c.method==='POST');assert.equal(post.config.timeout,60000);assert.equal(post.config.noAuthReplay,true)
+    assert.equal(post.config.headers['Content-Type'],undefined);assert.equal(post.body.get('expectedRevision'),'3');assert.equal(post.body.get('file').name,'original.md')
+    assert.equal(globalThis.__reader.calls.filter(c=>c.method==='POST').length,1);assert.equal(m.state.selectedFile,null);m.app.unmount()
+  })
+  await test('unknown submission result reads back before permitting a manual retry and never automatically resends',async()=>{
+    globalThis.__reader.calls=[];globalThis.__reader.handle=async(url,c,body)=>{if(body)throw Error('lost response');return response(url.endsWith('/backfill')?eligible:url.endsWith('/chunks')?{chunks:[],nextAfterIndex:null}:meta(1,'INDEXED_CHUNKS'))}
+    const m=mount();m.store.open({kbId:7,documentId:1});await flush();select(m);await m.state.submitBackfill()
+    assert.equal(globalThis.__reader.calls.filter(c=>c.method==='POST').length,1);assert.equal(m.state.backfillUnknown,false);assert.match(m.state.backfillMessage,/手动再试/);assert.equal(m.state.info.mode,'INDEXED_CHUNKS');m.app.unmount()
+  })
+  await test('uncertain write that actually saved the body is recovered by GET, without another POST',async()=>{
+    let filled=false
+    globalThis.__reader.calls=[];globalThis.__reader.handle=async(url,c,body)=>{if(body){filled=true;throw Error('lost response')};return response(url.endsWith('/backfill')?eligible:url.endsWith('/text')?text(c.params.cursor):url.endsWith('/chunks')?{chunks:[],nextAfterIndex:null}:meta(1,filled?'PARSED_TEXT':'INDEXED_CHUNKS'))}
+    const m=mount();m.store.open({kbId:7,documentId:1});await flush();select(m);await m.state.submitBackfill();assert.equal(m.state.info.mode,'PARSED_TEXT');assert.equal(globalThis.__reader.calls.filter(c=>c.method==='POST').length,1);m.app.unmount()
+  })
+  await test('switching documents while writing discards the selected file and all late success',async()=>{
+    const delayed=deferred()
+    globalThis.__reader.calls=[];globalThis.__reader.handle=async(url,c,body)=>body?delayed.promise:response(url.endsWith('/backfill')?eligible:url.endsWith('/text')?text(c.params.cursor):url.endsWith('/chunks')?{chunks:[],nextAfterIndex:null}:meta(url.includes('/documents/2/')?2:1,'INDEXED_CHUNKS'))
+    const m=mount();m.store.open({kbId:7,documentId:1});await flush();select(m);const pending=m.state.submitBackfill();m.store.open({kbId:7,documentId:2});await flush();delayed.resolve(response({outcome:'FILLED'}));await pending;await flush()
+    assert.equal(m.state.info.documentId,2);assert.equal(m.state.selectedFile,null);assert.equal(m.state.backfillBusy,false);assert.equal(m.state.info.mode,'INDEXED_CHUNKS');m.app.unmount()
+  })
+  await test('read-only capability blocks posting and double-click during submit only sends once',async()=>{
+    const pending=deferred()
+    globalThis.__reader.calls=[];globalThis.__reader.handle=async(url,c,body)=>body?pending.promise:response(url.endsWith('/backfill')?{...eligible,canBackfill:false,reason:'READ_ONLY',expectedRevision:null}:url.endsWith('/chunks')?{chunks:[],nextAfterIndex:null}:meta(1,'INDEXED_CHUNKS'))
+    const m=mount();m.store.open({kbId:7,documentId:1});await flush();select(m);await m.state.submitBackfill();assert.equal(globalThis.__reader.calls.filter(c=>c.method==='POST').length,0)
+    m.state.capability=eligible;const first=m.state.submitBackfill();await m.state.submitBackfill();assert.equal(globalThis.__reader.calls.filter(c=>c.method==='POST').length,1);pending.resolve(response({outcome:'FILLED'}));await first;m.app.unmount()
   })
 } finally {await server.close();delete globalThis.__reader}

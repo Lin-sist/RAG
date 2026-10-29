@@ -1,10 +1,10 @@
 # Active Task
 ## Status
-`ACTIVE · PROPOSAL_READY`。用户确认上一轮已验收；当前仅规划旧文档正文补齐，实现待提案确认，沿用 commit 授权（WIP = 1/1）。
+`ACTIVE · REVIEW_READY · USER_ACCEPTANCE_PENDING`。完整文本双入口阅读与缺失正文补齐已实现并完成本地验证，沿用 commit 授权（WIP = 1/1）。
 
 ## Active (WIP Limit = 1)
 
-- **document-text-backfill**：[提案](../openspec/changes/document-text-backfill/proposal.md) / [设计](../openspec/changes/document-text-backfill/design.md) / [任务](../openspec/changes/document-text-backfill/tasks.md)。2026-10-29 用户授权下一切片规划；未确认实现，无 push、部署或正式归档授权。
+- **document-text-backfill**：[提案](../openspec/changes/document-text-backfill/proposal.md) / [设计](../openspec/changes/document-text-backfill/design.md) / [任务](../openspec/changes/document-text-backfill/tasks.md)。2026-10-29 用户确认按双入口完整文本阅读方案实现；无 push、部署或正式归档授权。
 
 ## Parked & Remaining Evidence Debt
 

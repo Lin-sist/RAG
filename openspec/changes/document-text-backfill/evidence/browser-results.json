@@ -1,0 +1,78 @@
+{
+  "fixture": "closed synthetic HTTP fixture; backend parsing separately tested with H2 and real parsers",
+  "selectionDidNotUpload": true,
+  "wrongFileRejected": true,
+  "first": {
+    "page": "第 1 页 / 共 2 页",
+    "startsAtBeginning": true,
+    "recoveryVisible": false
+  },
+  "end": {
+    "page": "第 2 页 / 共 2 页",
+    "hasEnd": true,
+    "scriptExecuted": false
+  },
+  "restoredFocus": "阅读文档 历史分块文档.docx",
+  "focus": {
+    "page": "第 2 页 / 共 2 页",
+    "highlight": "实际命中的内容：先核对来源，再判断回答。😀"
+  },
+  "mobile": {
+    "width": 320,
+    "drawerWidth": 320,
+    "overflow": false,
+    "drawerOverflow": false,
+    "inputs": 1
+  },
+  "legacy": {
+    "page": "第 3 页 / 共 4 页",
+    "hitCount": 1
+  },
+  "refreshed": {
+    "page": "第 2 页 / 共 2 页",
+    "highlight": "实际命中的内容：先核对来源，再判断回答。😀"
+  },
+  "calls": [
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/2/reader"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/2/reader/focus"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/2/reader/chunks"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/2/reader/backfill"
+    },
+    {
+      "method": "POST",
+      "path": "/api/knowledge-bases/901/documents/2/reader/backfill"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/2/reader"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/2/reader/focus"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-bases/901/documents/2/reader/text"
+    },
+    {
+      "method": "GET",
+      "path": "/__reader/calls"
+    }
+  ],
+  "browserScaleNote": "400 device pixels measured as 320 CSS pixels; wait for drawer transition",
+  "readonly": {
+    "message": "恢复完整文本阅读你可以阅读此文档。补齐正文需要知识库写入权限，请联系知识库维护者。",
+    "uploadInputs": 0
+  }
+}

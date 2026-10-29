@@ -29,6 +29,13 @@ public interface DocumentTextSnapshotMapper {
     java.util.List<Integer> pageCursors(@Param("tenantId") long tenantId, @Param("documentId") long documentId,
             @Param("version") String version, @Param("limit") int limit);
 
+    /** Bounded integrity reads also detect orphan pages, without relying on a snapshot join. */
+    @Select("SELECT start_pos,end_pos,LEFT(content,16385) AS content FROM document_text_page WHERE tenant_id=#{tenantId} AND document_id=#{documentId} ORDER BY start_pos LIMIT 1025")
+    java.util.List<Page> backfillPages(@Param("tenantId") long tenantId, @Param("documentId") long documentId);
+
+    @Select("SELECT LEFT(content,8388609) FROM document_text_snapshot WHERE tenant_id=#{tenantId} AND document_id=#{documentId}")
+    String backfillContent(@Param("tenantId") long tenantId, @Param("documentId") long documentId);
+
     @Delete("DELETE FROM document_text_page WHERE tenant_id=#{tenantId} AND document_id=#{documentId}")
     int deletePages(@Param("tenantId") long tenantId, @Param("documentId") long documentId);
 

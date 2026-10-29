@@ -1,5 +1,14 @@
 ## ADDED Requirements
 
+### Requirement: Retained Text And Two Reader Entry Points
+
+新文档 SHALL 沿用既有自动正文快照，用户无需再次提供文件即可阅读成功保存的完整解析文本。知识库入口 MUST 从头阅读，引用入口 MUST 优先使用已验证的命中位置并高亮，用户 SHALL 能继续阅读正文其余部分。缺少正文的已完成文档 SHALL 可按本项规则主动补齐；超限和保存失败 MUST 明确降级，不宣称分块就是完整正文。本项 MUST NOT 长期保留源文件或改变索引失败隔离。
+
+#### Scenario: 新文档与缺失正文恢复
+- GIVEN 新文档完成索引，或某已完成文档没有正文快照
+- WHEN 用户从知识库或引用打开阅读器
+- THEN 已保存正文直接按对应起点阅读；缺失时说明原因并按权限提供补齐，补齐后沿用原文档及引用，能继续翻页至末尾
+
 ### Requirement: Authorized Legacy Text Backfill
 
 系统 SHALL 为有当前知识库 READ 和 WRITE 权限的用户提供旧文档正文补齐能力查询和主动单文件提交。所有请求 MUST 使用服务端 tenant 身份，核验 document 属于该 KB 且状态为 COMPLETED；公共可读 MUST NOT 视为可写。仅允许补齐缺失正文，不改变现有读取接口的只读语义。

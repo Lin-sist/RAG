@@ -4,3 +4,5 @@ export interface ReaderTextPage { version: string; start: number; end: number; t
 export interface ReaderChunk { chunkId: string; chunkIndex: number; content: string | null; reason: string | null }
 export interface ReaderChunkPage { chunks: ReaderChunk[]; nextAfterIndex: number | null }
 export interface ReaderFocus { chunk: ReaderChunk; location: 'EXACT' | 'CHUNK_ONLY'; start: number | null; end: number | null; cursor: number | null; version: string | null }
+export interface ReaderBackfillCapability { canBackfill: boolean; reason: 'ELIGIBLE' | 'READ_ONLY' | 'ALREADY_PRESENT' | 'DOCUMENT_NOT_COMPLETED' | 'IDENTITY_UNAVAILABLE' | 'UNSUPPORTED_TYPE' | 'SNAPSHOT_CONFLICT'; expectedRevision: number | null; allowedTypes: string[]; maxFileBytes: number; maxTextBytes: number }
+export interface ReaderBackfillResult { outcome: 'FILLED' | 'ALREADY_PRESENT'; documentId: number; version: string }

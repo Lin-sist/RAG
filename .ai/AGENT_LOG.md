@@ -131,3 +131,10 @@
 - **验收与范围**：按用户“上一轮验收已完成”登记阅读器及 D6 已接受待归档，原真实环境缺口保留；唯一活动指针切至本项 PROPOSAL_READY。拟采用现有读写权限、10 MiB 源文件/8 MiB 正文、每进程单解析、明确失败及原子幂等保存，不重建索引或改变历史。
 - **验证与门禁**：四文件结构、5 requirements / 13 GIVEN-WHEN-THEN scenarios、活动指针 25 行检查、OpenSpec CLI validate --strict 及 DocAndScope 均 PASS。本轮仅文档，未重复 Maven、前端 build 或浏览器业务测试；真实数据库/上传/provider 调用为 0。
 - **风险与提交**：历史指纹缺失或解析器输出变化会拒绝补齐；相同解析文本可来自不同二进制文件，60 秒客户端超时不等于服务器取消。沿用 commit 授权，同次提交规划与本记录；实现待提案确认，正式归档、push 和部署未执行。
+
+## 2026-10-29 · document-text-backfill（Type C：完整文本阅读与缺失正文恢复）
+
+- **改动与大白话**：补充双入口完整文本阅读范围，新增后端补齐接口/事务服务及共用阅读器入口；新文档继续自动保存解析文本，缺失正文时用户提供对应文件，核对原正文指纹后只补全文和分页，原索引与引用继续使用（D0–D5）。
+- **验证与门禁**：全仓 Maven 138 suites / 746 tests，0 失败/错误、22 跳过；前端 178/178（阅读器 15/15）、含 vue-tsc build、SensitiveLogs（463 Java）与 DocAndScope PASS。合成文件真实解析/隔离事务和封闭浏览器分开验证，证据与失败修正见[实施记录](../openspec/changes/document-text-backfill/implementation-review.md)。
+- **踩坑与边界**：补齐请求禁止认证自动重放，未知结果先 GET；限流按本功能与 tenant/user 单独计数。原型仍受 10 MiB 文件/8 MiB 正文和解析器执行边界限制；真实 MySQL、运行服务、用户文件和设备未验，真实 provider 调用 0。
+- **状态与提交**：REVIEW_READY · USER_ACCEPTANCE_PENDING；沿用 commit 授权，同次提交本项文件及记录，未 push、部署或正式归档，活动指针保留本项等待试用。
