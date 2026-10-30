@@ -1,6 +1,6 @@
 # Active Task
 ## Status
-`ACTIVE · REVIEW_READY · USER_ACCEPTANCE_PENDING`。已按试用反馈实现 Markdown 阅读排版与引用恢复（D6），等待用户试用，沿用 commit 授权（WIP = 1/1）。
+`ACTIVE · D7_PROPOSAL_READY · IMPLEMENTATION_PENDING`。D6 保持待验；流程图反馈已补本地 Mermaid 方案，新增依赖和实现待确认，沿用 commit 授权（WIP = 1/1）。
 
 ## Active (WIP Limit = 1)
 

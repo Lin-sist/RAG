@@ -1,5 +1,26 @@
 ## ADDED Requirements
 
+### Requirement: Local Mermaid Flowchart Rendering
+
+D7 确认并实施后，阅读器 SHALL 对完整 mermaid fenced block 中的 flowchart/graph 使用本地打包引擎生成图形，提供图形/源码切换、适应宽度/原始尺寸和局部滚动。MUST NOT 发送文档到 CDN、在线绘图服务或模型 provider，MUST NOT 改变原文、索引或引用坐标。当前 D7 仅提案，D6 继续按代码展示。
+
+图形输入 SHALL 受字符、边数及每页图数量限制；跨页截断、不支持类型、语法或加载失败 SHALL 保留源码并明确说明，MUST NOT 阻断正文。输出 SVG MUST 净化，禁用 HTML 标签、脚本、交互绑定、配置覆盖、外部图片/链接和自定义样式。迟到绘图结果 MUST 受身份/文档/版本/页码及生命周期隔离。
+
+#### Scenario: 本地流程图与引用
+- GIVEN 完整、范围内的 flowchart/graph 源码且 D7 已确认并实现
+- WHEN 用户从知识库或引用打开文档
+- THEN 本地展示图形且可查看源码，引用命中时高亮图块，正文仍可继续阅读，不重建索引或外传源码
+
+#### Scenario: 无法渲染和安全限制
+- GIVEN 源码跨页、不支持、超限、解析失败或包含被禁用的配置/交互/资源能力
+- WHEN 阅读器处理该块
+- THEN 保留可读源码并显示固定原因，不发布未经净化的 SVG，不影响其他正文或发出隐藏外部请求
+
+#### Scenario: 关闭、切换与主题变化
+- GIVEN 渲染尚未结束或用户改变主题
+- WHEN 关闭抽屉、切文档/版本/页码/身份或重绘
+- THEN 旧结果不污染新目标，正常图形适配当前主题且控件可用键盘操作
+
 ### Requirement: Safe Markdown Reading Without Reindexing
 
 系统 SHALL 为 Markdown 文档单独保留阅读源码，保持既有检索解析文本、contentHash、分块及向量不变。阅读器 SHALL 安全展示标题、段落、列表、引用、强调、链接、代码和表格，提供源码切换；MUST NOT 执行 HTML、加载远程图片或执行 Mermaid。分页 SHALL 优先使用顶层块边界，超长块相关页明确按源码降级，不丢失内容。已存纯文本 Markdown SHALL 允许在原权限、指纹、事务和限额约束下主动恢复格式，不覆盖已有 Markdown 或损坏快照。

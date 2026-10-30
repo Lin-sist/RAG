@@ -145,3 +145,10 @@
 - **验证与门禁**：全仓 Maven 140 suites / 755 tests，0 失败/错误、22 跳过；前端 181/181（阅读器 18/18）、vue-tsc 正式 build、SensitiveLogs（465 Java）和 DocAndScope PASS。浏览器实际点击、320 CSS px 表格、格式恢复、源映射高亮与失败修正见[验证记录](../openspec/changes/document-text-backfill/markdown-reading-review.md)。
 - **踩坑与风险**：rawContent 不是 Markdown 源码，已记入 GOTCHAS；源码版本与索引指纹分开，读取竞争明确 409，页内锚点不触发主路由。未观察用户那次实际引用请求状态；真实 MySQL/服务重启/用户文件/设备未验，真实 provider 调用 0。
 - **状态与提交**：REVIEW_READY · USER_ACCEPTANCE_PENDING；沿用 commit 授权，同次提交本轮实现和记录；未 push、部署或接受/归档。旧文档需提供对应文件恢复格式，当前活动指针继续保留。
+
+## 2026-10-30 · document-text-backfill（Type C：D7 Mermaid 规划）
+
+- **改动与大白话**：补充 OpenSpec 四份文档与活动状态；本地样例确有 Mermaid 流程图，当前阅读器只生成安全代码块，缺少绘图库，不把它误称为上传识别丢失。拟增加本地流程图、源码回退和独立滚动（D7）。
+- **验证与门禁**：只读核对 fenced block、renderer 与依赖，查询 Mermaid 官方 Usage/配置/Flowchart 文档；9 requirements / 21 scenarios 结构与 DocAndScope PASS。本轮仅规划，未安装依赖、修改业务源码或重复 Maven/前端构建。
+- **边界与风险**：mermaid/dompurify 新依赖和绘图范围待确认，样例尚未由实际引擎解析验证。图形内容不出站、模型/provider 调用 0；D6 仍待整体验收，不修改学习文档，push/部署/归档未执行。
+- **提交状态**：沿用 commit 授权，同次提交规划与本记录；当前为 D7_PROPOSAL_READY，确认后再安装和实现，保留原活动指针。

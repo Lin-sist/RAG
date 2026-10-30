@@ -1,6 +1,14 @@
 # 缺失正文补齐与完整文本阅读
 
-状态：`REVIEW_READY · USER_ACCEPTANCE_PENDING`。Type C；2026-10-29 用户反馈 Markdown 排版丢失及引用不能打开，要求先优化阅读体验。沿用当前活动变更和 commit 授权，不把反馈当作整体验收；D6 已实现，本轮证据见[Markdown 阅读验证](markdown-reading-review.md)，此前证据见[实施记录](implementation-review.md)。
+状态：`D7_PROPOSAL_READY · IMPLEMENTATION_PENDING`。D0–D6 保持 `REVIEW_READY · USER_ACCEPTANCE_PENDING`。2026-10-30 用户反馈流程图只显示代码；本轮已核对原因并补充 Mermaid 图形展示方案，新增依赖及实现范围待确认。沿用当前活动变更及 commit 授权，不登记整体验收。D6 证据见[Markdown 阅读验证](markdown-reading-review.md)，此前证据见[实施记录](implementation-review.md)。
+
+## D7 待确认：本地 Mermaid 流程图展示
+
+目前阅读器已识别 mermaid fenced code，但 D6 仅将它转成安全代码块，没有接入绘图库。用户提供的样例含一段 flowchart TD，5 个阶段分组、15 个分组内节点和阶段之间的连线；源码结构仍在，尚未使用真正 Mermaid 引擎完成语法及图形验证，不将静态阅读当成渲染成功。
+
+拟新增前端 mermaid 和 dompurify 两个直接依赖，兼容性检查后固定具体版本并写入锁文件，不使用远程 CDN、在线转换服务或外部字体。首次只处理完整 mermaid 块中的 flowchart/graph，默认展示图形、可切换源码，提供适应宽度/原始尺寸与图内滚动，兼容主题和窄屏。失败、超限、跨页截断或不支持类型保留源码和明确说明，不影响正文和引用。
+
+此项仅在浏览器绘图，不需要改用户源文件、再次上传已经保留完整源码的文档、重建知识库或调用模型。图中 HTML、交互脚本、链接、远程图片、自定义配置与自定义 CSS 不启用；详细安全、限制与验收见[设计 D7](design.md#d7-待确认本地-mermaid-流程图展示)。当前仅完成规划，不安装依赖或修改业务代码。
 
 本轮增加安全 Markdown（含表格）阅读、源码切换及阅读排版，保持原检索纯文本和索引指纹不变。新上传保留阅读源码，已存纯文本的 Markdown 可以核验文件后恢复排版；引用定位失败时重新核验同一文档，仍可读则从头打开。具体边界及取舍见[设计 D6](design.md#d6-markdown-阅读排版与失效引用恢复)。
 
