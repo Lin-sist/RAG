@@ -6,7 +6,36 @@
 
 **当前定位：可运行、可评测的模块化工程原型。** 适合用于 RAG 工程实践、方案实验和项目演示；生产级多租户运行与完整 Agentic RAG 仍不在已验证范围内。
 
-[功能与特点](#功能与特点) · [架构与流程](#架构与流程) · [快速启动](#快速启动) · [评测与验证](#评测与验证) · [能力边界](#能力边界) · [文档导航](#文档导航)
+[演示视频](#演示视频) · [界面预览](#界面预览) · [功能与特点](#功能与特点) · [架构与流程](#架构与流程) · [快速启动](#快速启动) · [评测与验证](#评测与验证) · [能力边界](#能力边界) · [文档导航](#文档导航)
+
+## 演示视频
+
+一次从登录到退出的真实本地演示：创建知识库 → 上传并等待索引 → 同步与流式提问 → 核对引用和正文 → 查看执行轨迹 → 回看历史并提交反馈。视频也展示了主题设置和 MCP 客户端配置引导。
+
+[![点击查看 RAG 完整链路演示](docs/assets/demo-20261101/chat.png)](docs/assets/demo-20261101/rag-demo.mp4)
+
+**[观看或下载演示视频（MP4 · 2 分 50 秒 · 约 11 MB）](docs/assets/demo-20261101/rag-demo.mp4)** · [演示资料与章节](docs/assets/demo-20261101/README.md)
+
+录制于 2026-11-01，使用专用的虚构项目说明和真实模型调用。成片为静音字幕版，等待片段已剪辑，关键步骤穿插同次界面截图，个人历史标题已隐藏。MCP 仅展示接入引导，本次未完成外部客户端连接验证；演示不代表完整质量评测或生产验收。
+
+## 界面预览
+
+下列截图均来自本次运行中的实际前端，展示同一个演示知识库及其问答记录。点击图片可查看大图。
+
+| 登录与知识库 | 文档与回答 |
+| --- | --- |
+| **登录界面**：粒子动效与账号入口。<br>![登录界面](docs/assets/demo-20261101/login.png) | **异步索引**：上传、处理状态与文档列表。<br>![文档索引完成](docs/assets/demo-20261101/indexing.png) |
+| **Markdown 阅读**：从文件或引用打开解析正文。<br>![Markdown 文档阅读](docs/assets/demo-20261101/reader.png) | **执行轨迹**：查看同次问答的阶段和耗时。<br>![问答执行轨迹](docs/assets/demo-20261101/trace.png) |
+| **历史记录**：按知识库回看真实保存的问答。<br>![问答历史记录](docs/assets/demo-20261101/history.png) | **外观设置**：浅色、深色与阅读偏好。<br>![外观与阅读设置](docs/assets/demo-20261101/settings.png) |
+
+<details>
+<summary>MCP 客户端接入引导</summary>
+
+选择 Codex、Claude Code 或 Cursor 后查看各自的配置步骤；提供配置不代表客户端已经连接成功。
+
+![MCP 客户端选择](docs/assets/demo-20261101/mcp.png)
+
+</details>
 
 ## 功能与特点
 
@@ -27,12 +56,6 @@
 - **可选 MCP 接入**：提供默认关闭的本机只读 MCP adapter 和客户端配置引导，供支持对应传输与认证方式的客户端访问知识库。
 
 > 阅读器展示的是系统解析保存的内容，不是原版 PDF / Word 的版式预览。Markdown 阅读和旧文档补齐已有实现及本地验证，仍有真实环境验收待完成；具体边界见下文。
-
-## 界面预览
-
-文档阅读器支持 Markdown 标题、列表、表格与代码展示。下图来自已实现前端的本地浏览器验证，使用合成数据，展示界面效果，不代表真实模型回答质量。
-
-![文档阅读器的 Markdown 阅读界面](openspec/changes/document-text-backfill/evidence/markdown-dark-desktop.png)
 
 ## 架构与流程
 
@@ -63,6 +86,63 @@ flowchart TB
 **知识库问答**：认证与权限检查 → 问题向量化 → Dense / BM25 召回 → RRF 融合 → 重排 → 组织上下文 → 生成回答 → 校验引用 → 返回结果并保存历史。
 
 默认分块配置为 `chunk-size=420`、`chunk-overlap=80`，默认启用混合检索，重排 provider 为 `heuristic`。这些是当前配置，不代表适用于所有资料的最优参数。
+
+<details>
+<summary>展开查看：一份文档如何同时用于检索与阅读</summary>
+
+用于检索的文本适合分块与匹配，用于阅读的内容则需要保留结构。两者分别保存，避免为了恢复表格或正文而改动已有向量与引用。
+
+```mermaid
+flowchart LR
+    FILE["上传文件"] --> PARSER["解析文档"]
+    PARSER --> TEXT["检索文本"]
+    TEXT --> CHUNKS["分块"]
+    CHUNKS --> EMBED["Embedding"]
+    EMBED --> VECTOR[(Milvus)]
+    CHUNKS --> KEYWORD["BM25 关键词索引"]
+    PARSER --> READING["阅读正文 / Markdown 源码"]
+    READING --> SNAPSHOT["正文快照与分页"]
+    SNAPSHOT --> READER["文档阅读器"]
+    CHUNKS -. "命中块映射" .-> READER
+    VECTOR --> SEARCH["混合检索"]
+    KEYWORD --> SEARCH
+    SEARCH --> ANSWER["回答与引用"]
+    ANSWER -. "回到对应资料" .-> READER
+```
+
+旧文档缺少正文时，用户主动提供对应文件，通过原解析文本指纹核验后只补阅读快照，不重新生成 Embedding。
+
+</details>
+
+<details>
+<summary>展开查看：流式文字、完整回答与引用怎样交付</summary>
+
+前端收到文字并不代表这次问答已经成功。结构化流式终态说明最终业务结果，前端据此决定是否展示本次引用；中断的文本不会直接当成完整回答。
+
+```mermaid
+sequenceDiagram
+    actor User as 用户
+    participant UI as Vue 前端
+    participant API as 问答 API
+    participant RAG as 检索与生成
+    User->>UI: 选择知识库并提问
+    UI->>API: 请求 structured-v1 流式回答
+    API->>API: 校验身份与知识库权限
+    API->>RAG: 检索、融合、重排并组织上下文
+    loop 回答生成中
+        RAG-->>API: 文本增量
+        API-->>UI: SSE 文本事件
+    end
+    RAG-->>API: 最终结果与引用校验信息
+    API-->>UI: terminal（业务状态、引用与元数据）
+    alt 有效完整回答
+        UI-->>User: 展示回答与本次来源
+    else 无答案、失败或缺少有效终态
+        UI-->>User: 显示对应状态，保留必要提示
+    end
+```
+
+</details>
 
 ### 技术栈
 
