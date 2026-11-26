@@ -334,6 +334,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run_local_quality_ga
 
 | 想了解什么 | 入口 |
 | --- | --- |
+| 暂停后接手、核对源码与技术债 | [仓库现状与维护交接](docs/02-使用与维护/仓库现状与维护交接.md) |
 | 模块职责、调用链与默认行为 | [系统架构](docs/02-使用与维护/系统架构.md) |
 | API 请求、认证与调用示例 | [API 调用教程](docs/02-使用与维护/API调用教程.md) |
 | MCP 配置、认证与只读边界 | [MCP 使用说明](docs/02-使用与维护/MCP使用说明.md) |

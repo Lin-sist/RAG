@@ -18,6 +18,11 @@
     "docs/roadmap": true,
     "docs/workflow": true,
     "docs/rag-learning-and-ownership-roadmap.md": true,
-    "docs/architecture": true
+    "docs/architecture": true,
+    "PROJECT_REPORT.md": true,
+    "USAGE_GUIDE.md": true,
+    "docs/01-规划与调研/工作空间归属与可见范围-设计规划.md": true,
+    "docs/01-规划与调研/设置浮层扩展-设计规划.md": true,
+    "docs/01-规划与调研/设置浮层扩展-规划检查.md": true
   }
 }

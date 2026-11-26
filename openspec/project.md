@@ -1,17 +1,17 @@
 # Enterprise RAG QA System｜项目上下文
 
-## 1. 项目身份与当前阶段（2026-10-21）
+## 1. 项目身份与阶段证据
 
 - **定位**：可运行、可评测的模块化企业知识库 RAG 问答工程原型（尚未达到生产级多租户 SLA 或完整 Agentic RAG 平台）。
 - **主链路**：数据库认证与服务端租户身份 → 知识库与持久化异步索引（MySQL task ledger + Redis 投影）→ 混合检索（Dense + BM25 + RRF）→ 可归因 Reranker → 有界路由（默认关闭的 `fact-v1`）→ LLM 生成（同步 + 结构化 SSE `structured-v1`）→ 历史与反馈。
-- **阶段坐标**：基础基线（C1–C16）、Wave 1（C17–C21）及前端 Demo（R4/R5/F1–F6）均已按各自接受范围归档，`.ai/ACTIVE_TASK.md = IDLE`。
+- **阶段坐标**：基础基线（C1–C16）、Wave 1（C17–C21）及前端 Demo（R4/R5/F1–F6）均已按各自接受范围归档。较新的代码与证据见[仓库现状与维护交接](../docs/02-使用与维护/仓库现状与维护交接.md)，活动或挂起状态见[唯一活动指针](../.ai/ACTIVE_TASK.md)。
 
 ## 2. 技术栈与核心默认配置
 
-- **后端**：Java 17 + Spring Boot 3.2.1 Maven 多模块（`rag-common`、`rag-auth`、`rag-core`、`rag-admin`），MySQL + Redis + Milvus（默认向量库；Qdrant/ES adapter 在租户强制模式下 fail startup）。
+- **后端**：Java 17 + Spring Boot 3.2.1 Maven 多模块（`rag-common`、`rag-auth`、`rag-document`、`rag-core`、`rag-admin`），MySQL + Redis + Milvus（默认向量库；Qdrant/ES adapter 在租户强制模式下 fail startup）。
 - **前端**：Vue 3 + TypeScript 5.7 + Vite + Element Plus（已接入 R5 结构化流式终态、知识库上传、历史反馈与双翼登录动效）。
 - **检索与分块**：默认分块 `420/80`；默认检索 `Dense + BM25 + RRF`；默认 reranker 为 `heuristic`（已具备默认关闭的 NVIDIA hosted reranker adapter 与 fallback 归因）。
-- **评测体系**：Python 离线/在线评测与门禁工具链（`scripts/`，336 项单测 GREEN）；默认开发评测集为版本化 150 条 `rag-eval-dev-v2`（兼容 30 条 `v1`）。
+- **评测体系**：Python 离线/在线评测与门禁工具链（`scripts/`）；默认开发评测集为版本化 150 条 `rag-eval-dev-v2`（兼容 30 条 `v1`）。
 
 ## 3. 已接受能力与当前边界矩阵
 
